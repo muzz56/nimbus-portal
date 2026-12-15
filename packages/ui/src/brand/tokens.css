@@ -1,4 +1,4 @@
-/* Nimbus Mobile brand tokens, v2.0. Source of truth: ../nimbus-brand.md
+/* Nimbus Mobile brand tokens, v2.1. Source of truth: ../nimbus-brand.md
    Dark is the default theme. Light applies with [data-theme="light"],
    or with prefers-color-scheme: light when no data-theme is set. */
 
@@ -11,7 +11,7 @@
   --nb-flare-400: #ff7a5c;
   --nb-flare-500: #ff5a36; /* signature */
   --nb-flare-600: #e8431f;
-  --nb-flare-700: #c23a1a;
+  --nb-flare-700: #b83718;
   --nb-flare-800: #8f2a13;
   --nb-flare-900: #5c1b0c;
 
@@ -23,8 +23,8 @@
   --nb-ash-200: #e7e0da;
   --nb-ash-300: #d2c9c2;
   --nb-ash-400: #b5aca6;
-  --nb-ash-500: #8f8580;
-  --nb-ash-600: #6f6661;
+  --nb-ash-500: #9a908b;
+  --nb-ash-600: #69605b;
   --nb-ash-650: #5b534e;
   --nb-ash-700: #443e3a;
   --nb-ash-750: #332e2b;
@@ -90,7 +90,7 @@
   --nb-line-strong: #443e3a;
   --nb-ink: #f7f2ee;
   --nb-muted: #b5aca6;
-  --nb-subtle: #8f8580;
+  --nb-subtle: #9a908b;
   --nb-brand: #ff5a36;
   --nb-brand-pressed: #e8431f;
   --nb-on-brand: #1a0d08;
@@ -128,11 +128,11 @@
   --nb-line-strong: #d2c9c2;
   --nb-ink: #1e1a18;
   --nb-muted: #5b534e;
-  --nb-subtle: #6f6661;
+  --nb-subtle: #69605b;
   --nb-brand: #ff5a36;
   --nb-brand-pressed: #e8431f;
   --nb-on-brand: #1a0d08;
-  --nb-brand-text: #c23a1a;
+  --nb-brand-text: #b83718;
   --nb-brand-soft: #ffede7;
   --nb-accent: #1e1a18;
   --nb-on-accent: #f8f5f2;
@@ -142,7 +142,7 @@
   --nb-on-inverse: #f8f5f2;
   --nb-success: #0a7547;
   --nb-success-soft: #eaf6ef;
-  --nb-warning: #9a5b00;
+  --nb-warning: #945700;
   --nb-warning-soft: #fbf1e1;
   --nb-danger: #c21f4b;
   --nb-danger-soft: #fcebef;
@@ -166,11 +166,11 @@
     --nb-line-strong: #d2c9c2;
     --nb-ink: #1e1a18;
     --nb-muted: #5b534e;
-    --nb-subtle: #6f6661;
+    --nb-subtle: #69605b;
     --nb-brand: #ff5a36;
     --nb-brand-pressed: #e8431f;
     --nb-on-brand: #1a0d08;
-    --nb-brand-text: #c23a1a;
+    --nb-brand-text: #b83718;
     --nb-brand-soft: #ffede7;
     --nb-accent: #1e1a18;
     --nb-on-accent: #f8f5f2;
@@ -180,7 +180,7 @@
     --nb-on-inverse: #f8f5f2;
     --nb-success: #0a7547;
     --nb-success-soft: #eaf6ef;
-    --nb-warning: #9a5b00;
+    --nb-warning: #945700;
     --nb-warning-soft: #fbf1e1;
     --nb-danger: #c21f4b;
     --nb-danger-soft: #fcebef;
