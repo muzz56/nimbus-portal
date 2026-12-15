@@ -1,5 +1,6 @@
 import type { RemoteName } from '@nimbus/contracts';
-import { Badge, Button, UI_VERSION } from '@nimbus/ui';
+import { Badge, Button, Kbd, UI_VERSION } from '@nimbus/ui';
+import { RefreshCw, X } from 'lucide-react';
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, version as reactVersion, type ReactNode } from 'react';
 import { config, runtime } from '../config';
 import { registry, type RemoteRuntimeInfo } from '../federation/registry';
@@ -89,12 +90,12 @@ function InspectorPanel({ onClose }: { onClose(): void }) {
         <div>
           <h2>Micro-frontend inspector</h2>
           <p className="muted">
-            Toggle with <kbd>{INSPECTOR_SHORTCUT}</kbd> · Esc closes
+            <Kbd>{INSPECTOR_SHORTCUT}</Kbd> toggles · <Kbd>Esc</Kbd> closes
           </p>
         </div>
-        <Button variant="ghost" size="sm" onClick={onClose}>
-          Close
-        </Button>
+        <button type="button" className="icon-action" aria-label="Close inspector" onClick={onClose}>
+          <X size={20} strokeWidth={1.75} aria-hidden />
+        </button>
       </header>
 
       <table className="inspector__table">
@@ -166,7 +167,7 @@ function InspectorPanel({ onClose }: { onClose(): void }) {
           </ol>
         )}
       </section>
-      <Button variant="secondary" size="sm" onClick={() => void registry.refreshVersions()}>
+      <Button variant="tonal" size="sm" icon={<RefreshCw size={16} strokeWidth={1.75} aria-hidden />} onClick={() => void registry.refreshVersions()}>
         Re-check live versions
       </Button>
     </aside>

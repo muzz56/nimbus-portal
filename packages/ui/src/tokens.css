@@ -1,64 +1,44 @@
-/* Nimbus design tokens. Framework-free: the Vue remote uses these variables too. */
-:root,
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --n-bg: #121433;
-  --n-surface: #191c44;
-  --n-raised: #20245a;
-  --n-line: #2e3270;
-  --n-ink: #ecebff;
-  --n-muted: #a4a7d8;
-  --n-accent: #b9a7ff;
-  --n-accent-strong: #8f78ff;
-  --n-accent-ink: #121433;
-  --n-sky: #7fd8ff;
-  --n-warm: #ffc857;
-  --n-ok: #7be0ae;
-  --n-bad: #ff9aa8;
-  --n-focus: #7fd8ff;
-  /* text on --n-ok / --n-warm / --n-bad fills */
-  --n-on-status: #10122b;
-  --n-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
-  --n-scrim: rgb(8 9 30 / 0.7);
-}
-
-:root[data-theme='light'] {
-  color-scheme: light;
-  --n-bg: #f5f4ff;
-  --n-surface: #ffffff;
-  --n-raised: #eeebff;
-  --n-line: #d9d5f3;
-  --n-ink: #17183a;
-  --n-muted: #555887;
-  --n-accent: #5b45e0;
-  --n-accent-strong: #4630c8;
-  --n-accent-ink: #ffffff;
-  --n-sky: #0b6fa4;
-  --n-warm: #8a5a00;
-  --n-ok: #137a4a;
-  --n-bad: #b4233a;
-  --n-focus: #4630c8;
-  --n-on-status: #ffffff;
-  --n-shadow: 0 1px 2px rgb(23 24 58 / 0.06), 0 12px 28px -18px rgb(23 24 58 / 0.35);
-  --n-scrim: rgb(23 24 58 / 0.45);
-}
+/*
+ * Nimbus My Account design tokens: the one file to swap.
+ *
+ * Every colour, type style, radius, space and motion value comes from ./brand/tokens.css, a verbatim
+ * copy of the shared Nimbus Mobile brand (~/Desktop/Github/nimbus-brand). Refresh it with
+ * `pnpm --filter @nimbus/ui sync-brand`. This file only adds what a dense web dashboard needs on top
+ * (data-viz order, a compact type step, layout sizes). Framework-free: the Vue remote uses it too.
+ */
+@import '@fontsource-variable/schibsted-grotesk/index.css';
+@import '@fontsource-variable/instrument-sans/index.css';
+@import './brand/tokens.css';
 
 :root {
-  --n-font: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-  --n-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --n-radius-sm: 8px;
-  --n-radius: 14px;
-  --n-radius-lg: 20px;
-  --n-space-1: 4px;
-  --n-space-2: 8px;
-  --n-space-3: 12px;
-  --n-space-4: 16px;
-  --n-space-5: 24px;
-  --n-space-6: 32px;
-  --n-text-xs: 0.75rem;
-  --n-text-sm: 0.875rem;
-  --n-text-md: 1rem;
-  --n-text-lg: 1.25rem;
-  --n-text-xl: 1.6rem;
-  --n-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* Data colours, in brand order. Never more than four on one chart. */
+  --nb-data-1: var(--nb-brand);
+  --nb-data-2: var(--nb-info);
+  --nb-data-3: var(--nb-success);
+  --nb-data-4: var(--nb-muted);
+
+  /* A compact step between small and body, for dense table rows and nav. */
+  --nb-text-ui: 500 0.9375rem/1.4 var(--nb-font-text); /* 15/21 */
+
+  /* Size-only steps of the same scale, for when a rule sets weight or family separately. */
+  --nb-size-caption: 0.75rem;
+  --nb-size-small: 0.875rem;
+  --nb-size-ui: 0.9375rem;
+  --nb-size-body: 1rem;
+  --nb-size-h3: 1.0625rem;
+  --nb-size-h2: 1.375rem;
+  --nb-size-title: 1.875rem;
+  --nb-size-display: 2.5rem;
+  --nb-size-amount: 2.75rem;
+
+  /* Layout */
+  --nb-sidebar: 248px;
+  --nb-content: 1160px;
+  --nb-topbar: 56px;
+  --nb-tabbar: 64px;
+}
+
+[data-theme='light'] {
+  /* In light, Flare on white is only 3.1:1, which is fine for bars and rings but never for text. */
+  --nb-data-4: var(--nb-line-strong);
 }

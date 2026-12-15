@@ -13,7 +13,7 @@ for (const theme of ['dark', 'light'] as const) {
 
     await signIn(page);
     for (const [path, heading] of [
-      ['/', /Hi Alex/],
+      ['/', /, Alex$/],
       ['/account', 'Account'],
       ['/payments', 'Payments'],
       ['/shop', 'Shop'],

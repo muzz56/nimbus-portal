@@ -11,10 +11,43 @@ Fictional brand and data. Built with AI-assisted engineering (Claude Code).
 | | Remote | Team (fictional) | Framework | What it does |
 |---|---|---|---|---|
 | Host | `apps/shell` | Platform | React 19 | Nav, sign-in, theming, routes, runtime manifest, inspector, outage simulator |
-| Remote | `apps/account` | Orbit | React 19 | Usage rings, plan banner, subscription status, profile |
+| Remote | `apps/account` | Orbit | React 19 | Data ring and usage meters, current plan, line status, profile |
 | Remote | `apps/payments` | Ledger | React 19 | Balance and credit, upcoming bill, auto-pay, card management (tokenized), paginated history |
 | Remote | `apps/shop` | Storefront | React 19 | Add-ons cart and checkout, plan changes, phone upgrade (eligibility → device → trade-in → financing → tracking) |
 | Remote | `apps/support` | Beacon | **Vue 3** | Help topics, contact sheet, short survey; mounted through a framework-agnostic contract |
+
+## Design
+
+The portal uses the shared **Nimbus Mobile** brand: Flare coral (`#FF5A36`) on warm ash neutrals, Schibsted Grotesk for display and Instrument Sans for text, and Lucide icons at one size and stroke. Every colour, type step, radius, space and duration comes from `packages/ui/src/brand/tokens.css`, a verbatim copy of the brand tokens (`pnpm --filter @nimbus/ui sync-brand` refreshes it). `packages/ui/src/tokens.css` adds only what a dense dashboard needs on top: data-colour order, a 15px UI step and layout sizes.
+
+There is one token file and one class set (`nui-*`), and all five apps use them, Vue included. So nothing on screen shows where one team's app ends and the next begins. Only the inspector (<kbd>Alt</kbd><kbd>Shift</kbd><kbd>I</kbd>) draws those seams, in a dashed blue that never appears anywhere else.
+
+| Before | After |
+|---|---|
+| ![Overview before](docs/before/overview-1440-dark.png) | ![Overview after](docs/after/overview-1440-dark.png) |
+| ![Overview light before](docs/before/overview-1440-light.png) | ![Overview light after](docs/after/overview-1440-light.png) |
+| ![Mobile before](docs/before/overview-375-dark.png) | ![Mobile after](docs/after/overview-375-dark.png) |
+
+**What was wrong, and what changed**
+
+1. **Borrowed palette.** Navy and lavender with gold accents read as a generic template, and they belonged to another project. It is now Flare coral on warm neutrals, and Flare is a fill only: text on it is near-black, and coral text uses the darker `brandText` shade, so contrast stays AA in both themes.
+2. **One typeface, all bold.** Headings, labels and numbers fought each other. Now a display face is paired with a text face, there is a fixed type scale, and every figure uses tabular numerals.
+3. **ALL CAPS eyebrows on every card.** These are gone. Labels are sentence case, and cards use a title plus a one-line description.
+4. **Identical rounded cards in a uniform grid.** The overview is now a 12-column layout weighted by importance: the bill gets 5 columns and the line gets 7, then shop and support. Shop add-ons are grouped rows inside one card instead of a card grid, and plans are a single comparison table.
+5. **Top nav that didn't scale.** A 248px sidebar holds the lockup, nav with live badges, demo tools and the signed-in customer. Below 1024px it becomes a top bar plus a bottom tab bar with 44px targets.
+6. **Three identical rings.** Talk and text are unlimited, so their rings said nothing. Data, the one that runs out, keeps the ring. Talk, text and hotspot became horizontal meters, with a striped track when a meter is unlimited.
+7. **Money as plain text.** Amounts now use a smaller top-aligned `$` and muted cents. Credits are green with a sign, and the history table aligns amounts right.
+8. **Every button a pill of the same weight.** There is now at most one primary action per screen. Secondary and tonal buttons handle list actions, and card headers use tertiary text links.
+9. **Hand-drawn icons, emoji-like glyphs, a placeholder logo.** All icons are Lucide (20px, 1.75 stroke). The logo is the Nimbus signal-cloud mark and wordmark. The favicon and a 1200×630 OG image use them too.
+10. **Thin states.** Empty, loading, error and success states are now designed. Examples: an empty cart, no line yet (Jo), no transactions, a search with no match, skeletons shaped like the content, and a remote outage card. Toasts carry an icon and can be dismissed.
+
+Checked after the redesign at 375, 768 and 1440 in both themes:
+- No horizontal scroll on any route, and no console errors.
+- axe finds no WCAG A/AA violations (the Playwright `a11y` spec).
+- Motion is 120 to 250ms ease-out, and `prefers-reduced-motion` turns it off.
+- Every control has a visible focus ring and works from the keyboard. Shop tabs use arrow keys, and the inspector has a shortcut.
+
+More after screenshots are in [`docs/after/`](docs/after): account, payments, shop, plans (light), support, inspector, outage, tablet and phone.
 
 ## Architecture
 
@@ -127,7 +160,7 @@ pnpm build && pnpm preview          # shell on :3000, remotes on :3001-3004
 # in another terminal: bump only Account
 # set "version": "1.1.0" in apps/account/package.json, then:
 pnpm --filter @nimbus/account build
-# restart only the Account preview (:3001), then reload the shell: the inspector shows account v1.1.0
+# reload the shell: the inspector shows account v1.1.0 (rsbuild preview serves the new dist without a restart)
 ```
 
 On Vercel it works the same way. Push a change under `apps/account` only. `turbo-ignore` skips the builds of the other four projects, and the Account project redeploys. The shell's `remotes.manifest.json` still points at the same Account URL, and that URL now serves the new `mf-manifest.json`.
@@ -221,12 +254,12 @@ apps/
 packages/
   contracts/   shared TypeScript types: manifest, RemoteContext, events, mount contract
   events/      typed event bus (+ tests)
-  ui/          design system, CSS tokens (dark default, light), shared as a singleton
+  ui/          design system on the Nimbus brand tokens (dark default, light), Lucide icons, logo; shared as a singleton
   mf-config/   ports, remote metadata, shared-dependency config for every app
   mock-api/    Nimbus schema, resolvers, MSW handlers, contract test
   harness/     standalone dev harness for remotes
 e2e/           Playwright smoke and accessibility tests
-docs/          README screenshots
+docs/          README screenshots, before/ and after/ the redesign
 ```
 
 ## About

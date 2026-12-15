@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@apollo/client": "catalog:",
+    "@lucide/vue": "catalog:",
     "@nimbus/contracts": "workspace:*",
     "@nimbus/events": "workspace:*",
     "graphql": "catalog:",

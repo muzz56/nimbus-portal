@@ -292,6 +292,7 @@ export function Upgrade({ props }: { props: ReactRemoteProps }) {
                 <label className="shop-select">
                   <span>Your phone</span>
                   <select
+                    className="nui-select"
                     value={modelId ?? ''}
                     onChange={(e) => {
                       setModelId(e.target.value || null);
@@ -395,7 +396,7 @@ export function Upgrade({ props }: { props: ReactRemoteProps }) {
             {cards.length ? (
               <label className="shop-select">
                 <span>Pay with</span>
-                <select value={chosenCard ?? ''} onChange={(e) => setCardId(e.target.value)}>
+                <select className="nui-select" value={chosenCard ?? ''} onChange={(e) => setCardId(e.target.value)}>
                   {cards.map((c) => (
                     <option key={c.id} value={c.id}>
                       {BRAND[c.brand] ?? c.brand} •••• {c.last4}

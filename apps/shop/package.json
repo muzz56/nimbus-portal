@@ -16,6 +16,7 @@
     "@nimbus/events": "workspace:*",
     "@nimbus/ui": "workspace:*",
     "graphql": "catalog:",
+    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "rxjs": "catalog:"

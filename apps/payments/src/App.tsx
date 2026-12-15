@@ -1,7 +1,8 @@
 import { gql } from '@apollo/client';
 import { ApolloProvider, useMutation, useQuery } from '@apollo/client/react';
 import type { ReactRemoteProps } from '@nimbus/contracts';
-import { Badge, Button, Card, Dialog, Field, Notice, Pagination, Skeleton, Stat, Switch, formatDate, formatMoney } from '@nimbus/ui';
+import { Amount, Badge, Button, Card, Dialog, EmptyState, Field, Notice, PageHeader, Pagination, Skeleton, Switch, formatDate, formatMoney, formatRelative, formatShortDate } from '@nimbus/ui';
+import { ArrowRight, CreditCard, Receipt, Star, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { formatCardNumber, tokenizeTestCard, type CardErrors, type CardInput } from './tokenizer';
 import './payments.css';
@@ -241,7 +242,7 @@ function PayDialog({ open, onClose, me, account, props }: { open: boolean; onClo
       if (result.__typename !== 'Payment' || !result.id || !result.amount) return setError(result.message ?? 'Payment failed.');
       // The shell updates its Payments badge from this event; it never asks this remote directly.
       props.bus.emit('payment:completed', { paymentId: result.id, amountCents: result.amount.cents, balanceCents: account.balance.cents - result.amount.cents });
-      props.bus.emit('toast', { message: `Payment of ${formatMoney(result.amount.cents)} received. Thank you!`, tone: 'success' });
+      props.bus.emit('toast', { message: `Payment of ${formatMoney(result.amount.cents)} received.`, tone: 'success' });
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Payment failed.');
@@ -280,7 +281,7 @@ function PayDialog({ open, onClose, me, account, props }: { open: boolean; onClo
           <Notice tone="warn" title="Add a card to pay." />
         )}
         <div className="pay-actions">
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" loading={loading} disabled={!cards.length}>
@@ -343,15 +344,27 @@ function CardDialog({ open, onClose, me, props }: { open: boolean; onClose(): vo
         <ul className="pay-saved" aria-label="Saved cards">
           {me.paymentMethods.map((c) => (
             <li key={c.id}>
-              <span>
-                <strong>{cardLabel(c)}</strong> <span className="pay-muted">exp {expiry(c)}</span> {c.isDefault && <Badge tone="ok">Default</Badge>}
+              <span className="pay-card__chip" aria-hidden="true">
+                <CreditCard size={18} strokeWidth={1.75} />
+              </span>
+              <span className="pay-saved__text">
+                <strong>{cardLabel(c)}</strong>
+                <span className="pay-muted">
+                  Expires {expiry(c)}
+                  {c.isDefault && (
+                    <>
+                      {' '}
+                      <Badge tone="ok">Default</Badge>
+                    </>
+                  )}
+                </span>
               </span>
               {!c.isDefault && (
                 <span className="pay-saved__actions">
-                  <Button size="sm" variant="ghost" disabled={setDefaultState.loading} onClick={() => act(() => setDefault({ variables: { id: c.id } }))} aria-label={`Make ${cardLabel(c)} the default`}>
+                  <Button size="sm" variant="tonal" icon={<Star size={16} strokeWidth={1.75} aria-hidden />} disabled={setDefaultState.loading} onClick={() => act(() => setDefault({ variables: { id: c.id } }))} aria-label={`Make ${cardLabel(c)} the default`}>
                     Make default
                   </Button>
-                  <Button size="sm" variant="ghost" disabled={removeState.loading} onClick={() => act(() => remove({ variables: { id: c.id } }))} aria-label={`Remove ${cardLabel(c)}`}>
+                  <Button size="sm" variant="ghost" icon={<Trash2 size={16} strokeWidth={1.75} aria-hidden />} disabled={removeState.loading} onClick={() => act(() => remove({ variables: { id: c.id } }))} aria-label={`Remove ${cardLabel(c)}`}>
                     Remove
                   </Button>
                 </span>
@@ -385,7 +398,7 @@ function CardDialog({ open, onClose, me, props }: { open: boolean; onClose(): vo
         {errors.form && <Notice tone="bad" title={errors.form} />}
         <p className="pay-fine">Your card is swapped for a one-time token before anything reaches the Nimbus API.</p>
         <div className="pay-actions">
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose}>
             Done
           </Button>
           <Button type="submit" loading={busy}>
@@ -417,16 +430,26 @@ function History() {
   const { data, loading, error, previousData } = useQuery<HistoryData>(HISTORY_QUERY, { variables: { first: PAGE_SIZE, after: cursors[page - 1] } });
   const conn = (data ?? previousData)?.me?.account?.transactions;
   return (
-    <Card title="Payment history" eyebrow="Charges, payments and credits">
-      {error && <Notice tone="bad" title="Couldn’t load payment history">{error.message}</Notice>}
+    <Card title="Payment history" description="Charges, payments and credits on this account" flush className="pay-history">
+      {error && (
+        <div className="pay-pad">
+          <Notice tone="bad" title="Couldn’t load payment history">
+            {error.message}
+          </Notice>
+        </div>
+      )}
       {!conn && loading && (
-        <div className="pay-skel">
+        <div className="pay-skel pay-pad">
           {Array.from({ length: PAGE_SIZE }, (_, i) => (
-            <Skeleton key={i} height={44} />
+            <Skeleton key={i} height={40} />
           ))}
         </div>
       )}
-      {conn && conn.edges.length === 0 && <p className="pay-muted">No transactions yet.</p>}
+      {conn && conn.edges.length === 0 && (
+        <EmptyState icon={<Receipt size={22} strokeWidth={1.75} aria-hidden />} title="No transactions yet">
+          Your first bill and payments will be listed here.
+        </EmptyState>
+      )}
       {conn && conn.edges.length > 0 && (
         <>
           <div className="pay-table-wrap" aria-busy={loading}>
@@ -447,23 +470,30 @@ function History() {
               <tbody>
                 {conn.edges.map(({ node: t }) => (
                   <tr key={t.id}>
-                    <td>{formatDate(t.createdAt)}</td>
-                    <td>
-                      {t.description} <Badge tone={t.amount.cents < 0 ? 'ok' : 'neutral'}>{KIND[t.kind] ?? t.kind}</Badge>
+                    <td className="pay-date">
+                      <time dateTime={t.createdAt} title={formatDate(t.createdAt)}>
+                        {formatShortDate(t.createdAt)}
+                      </time>
                     </td>
-                    <td className="pay-hide-sm">{t.method}</td>
+                    <td>
+                      <span className="pay-desc">{t.description}</span>
+                      <Badge tone={t.amount.cents < 0 ? 'ok' : 'neutral'}>{KIND[t.kind] ?? t.kind}</Badge>
+                    </td>
+                    <td className="pay-hide-sm pay-method">{t.method}</td>
                     <td className={t.amount.cents < 0 ? 'pay-num pay-credit' : 'pay-num'}>{signed(t.amount.cents)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <Pagination
-            page={page}
-            hasNext={conn.pageInfo.hasNextPage}
-            onPage={(next) => setCursors((c) => (next > c.length ? [...c, conn.pageInfo.endCursor] : c.slice(0, next)))}
-            label="Payment history pages"
-          />
+          <div className="pay-pad">
+            <Pagination
+              page={page}
+              hasNext={conn.pageInfo.hasNextPage}
+              onPage={(next) => setCursors((c) => (next > c.length ? [...c, conn.pageInfo.endCursor] : c.slice(0, next)))}
+              label="Payment history pages"
+            />
+          </div>
         </>
       )}
     </Card>
@@ -483,11 +513,12 @@ function PaymentsView(props: ReactRemoteProps) {
 
   if (!me && loading)
     return (
-      <Card title={summary ? 'Payments' : undefined}>
+      <Card title={summary ? 'Your bill' : undefined}>
         <div className="pay-skel">
-          <Skeleton height={28} width="50%" />
-          <Skeleton height={16} width="70%" />
-          <Skeleton height={44} />
+          <Skeleton height={14} width="30%" />
+          <Skeleton height={44} width="55%" />
+          <Skeleton height={14} width="70%" />
+          <Skeleton height={52} radius={999} />
         </div>
       </Card>
     );
@@ -509,18 +540,16 @@ function PaymentsView(props: ReactRemoteProps) {
   const account = me.account;
   if (!account) {
     const body = (
-      <Notice tone="info" title="No billing account yet">
+      <EmptyState icon={<Receipt size={22} strokeWidth={1.75} aria-hidden />} title="No billing account yet">
         Your balance and bills show up here once a line is active.
-      </Notice>
+      </EmptyState>
     );
     return summary ? (
-      <Card title="Payments">{body}</Card>
+      <Card title="Your bill">{body}</Card>
     ) : (
       <div className="pay">
-        <header className="pay-head">
-          <h1>Payments</h1>
-        </header>
-        {body}
+        <PageHeader title="Payments" description="Balance, bills, auto-pay and your cards" />
+        <Card>{body}</Card>
       </div>
     );
   }
@@ -532,25 +561,60 @@ function PaymentsView(props: ReactRemoteProps) {
   const payDialog = payOpen && <PayDialog open={payOpen} onClose={() => setPayOpen(false)} me={me} account={account} props={props} />;
   const payLabel = owed ? `Pay ${formatMoney(owed)}` : 'Add funds';
 
+  const balanceBlock = (
+    <div className="pay-hero">
+      <p className="pay-hero__label">Balance due</p>
+      <Amount cents={owed} size="xl" />
+      <p className="pay-hero__status">
+        {owed ? (
+          <Badge tone="warn" dot>
+            Due now
+          </Badge>
+        ) : (
+          <Badge tone="ok" dot>
+            Paid up
+          </Badge>
+        )}
+        {bill && (
+          <span className="pay-muted">
+            Next bill {formatRelative(bill.dueDate)} · {formatShortDate(bill.dueDate)}
+          </span>
+        )}
+      </p>
+      {credit > 0 && (
+        <p className="pay-hero__credit">
+          <span>Account credit</span>
+          <span className="pay-credit">
+            <Amount cents={credit} size="sm" sign />
+          </span>
+        </p>
+      )}
+    </div>
+  );
+
   if (summary) {
     return (
       <Card
         className="pay-summary"
-        title="Payments"
-        eyebrow={account.autopay ? 'Auto-pay is on' : 'Auto-pay is off'}
+        title="Your bill"
+        description={account.autopay ? `Auto-pay is on${defaultCard ? ` · ${cardLabel(defaultCard)}` : ''}` : 'Auto-pay is off'}
         action={
-          <Button variant="secondary" size="sm" onClick={() => props.navigate(props.basePath)}>
-            Details
+          <Button variant="tertiary" size="sm" icon={<ArrowRight size={18} strokeWidth={1.75} aria-hidden />} onClick={() => props.navigate(props.basePath)}>
+            Billing
           </Button>
         }
       >
-        <div className="pay-summary__stats">
-          <Stat label="Balance due" value={formatMoney(owed)} hint={owed ? 'Due now' : 'You’re all paid up'} />
-          <Stat label="Account credit" value={formatMoney(credit)} hint={bill ? `Next bill ${formatDate(bill.dueDate)}` : undefined} />
+        {balanceBlock}
+        {owed > 0 && credit === 0 && bill && (
+          <p className="pay-summary__note pay-muted">
+            Includes {formatMoney(owed)} carried over. Your {formatMoney(bill.total)} bill is due {formatShortDate(bill.dueDate)}.
+          </p>
+        )}
+        <div className="pay-summary__cta">
+          <Button block size="lg" onClick={() => setPayOpen(true)} variant={owed ? 'primary' : 'secondary'}>
+            {payLabel}
+          </Button>
         </div>
-        <Button block onClick={() => setPayOpen(true)} variant={owed ? 'primary' : 'secondary'}>
-          {payLabel}
-        </Button>
         {payDialog}
       </Card>
     );
@@ -558,17 +622,14 @@ function PaymentsView(props: ReactRemoteProps) {
 
   return (
     <div className="pay">
-      <header className="pay-head">
-        <h1>Payments</h1>
-        <p>Balance, bills, auto-pay and your cards</p>
-      </header>
+      <PageHeader title="Payments" description="Balance, bills, auto-pay and your cards" />
 
       {account.status === 'PAYMENT_DUE' && owed > 0 && (
         <Notice
           tone="warn"
           title={`Payment of ${formatMoney(owed)} is due`}
           action={
-            <Button size="sm" onClick={() => setPayOpen(true)}>
+            <Button size="sm" variant="secondary" onClick={() => setPayOpen(true)}>
               Pay now
             </Button>
           }
@@ -577,18 +638,18 @@ function PaymentsView(props: ReactRemoteProps) {
         </Notice>
       )}
 
-      <div className="pay-grid">
-        <Card title="Balance" eyebrow={owed ? 'Due now' : 'Paid up'}>
-          <div className="pay-balance">
-            <Stat label="Balance due" value={formatMoney(owed)} />
-            <Stat label="Account credit" value={formatMoney(credit)} hint="Applied to your next bill" />
-          </div>
-          <div className="pay-actions pay-actions--start">
-            <Button onClick={() => setPayOpen(true)}>{payLabel}</Button>
+      <div className="pay-top">
+        <Card title="Balance" className="pay-balance">
+          {balanceBlock}
+          {credit > 0 && <p className="pay-muted pay-balance__note">Credit comes off your next bill before your card is charged.</p>}
+          <div className="pay-balance__cta">
+            <Button size="lg" onClick={() => setPayOpen(true)}>
+              {payLabel}
+            </Button>
           </div>
         </Card>
 
-        <Card title="Upcoming bill" eyebrow={bill ? `Due ${formatDate(bill.dueDate)}` : undefined}>
+        <Card className="pay-bill" title="Upcoming bill" description={bill ? `Due ${formatDate(bill.dueDate)} · ${formatRelative(bill.dueDate)}` : undefined}>
           {bill ? (
             <ul className="pay-lines">
               {bill.items.map((l) => (
@@ -599,15 +660,26 @@ function PaymentsView(props: ReactRemoteProps) {
               ))}
               <li className="pay-lines__total">
                 <span>Total</span>
-                <span>{formatMoney(bill.total)}</span>
+                <Amount cents={bill.total} size="md" />
               </li>
             </ul>
+          ) : null}
+          {bill ? (
+            <p className="pay-bill__foot pay-muted">
+              {account.autopay && defaultCard
+                ? `Auto-pay charges ${cardLabel(defaultCard)} on ${formatShortDate(bill.dueDate)}. Nothing for you to do.`
+                : `Auto-pay is off. Pay by ${formatShortDate(bill.dueDate)} to keep your line active.`}
+            </p>
           ) : (
             <p className="pay-muted">No active line, so no upcoming bill.</p>
           )}
         </Card>
+      </div>
 
-        <Card title="Auto-pay and cards">
+      <div className="pay-bottom">
+        <History />
+
+        <Card title="Auto-pay and cards" className="pay-side">
           <div className="pay-stack">
             <Switch
               checked={account.autopay}
@@ -622,11 +694,14 @@ function PaymentsView(props: ReactRemoteProps) {
                 }
               }}
               label="Auto-pay"
-              description="Charge your default card automatically on each bill date."
+              description="Charge your default card on each bill date."
             />
             {autopayError && <Notice tone="bad" title={autopayError} />}
             <div className="pay-card">
-              <div>
+              <span className="pay-card__chip" aria-hidden="true">
+                <CreditCard size={18} strokeWidth={1.75} />
+              </span>
+              <div className="pay-card__text">
                 <p className="pay-card__brand">{defaultCard ? cardLabel(defaultCard) : 'No card on file'}</p>
                 {defaultCard && (
                   <p className="pay-card__exp">
@@ -635,15 +710,14 @@ function PaymentsView(props: ReactRemoteProps) {
                   </p>
                 )}
               </div>
-              <Button variant="secondary" size="sm" onClick={() => setCardOpen(true)}>
-                {defaultCard ? 'Manage cards' : 'Add card'}
-              </Button>
             </div>
+            <Button variant="tonal" size="sm" block onClick={() => setCardOpen(true)}>
+              {defaultCard ? 'Manage cards' : 'Add card'}
+            </Button>
           </div>
         </Card>
       </div>
 
-      <History />
       {payDialog}
       <CardDialog open={cardOpen} onClose={() => setCardOpen(false)} me={me} props={props} />
     </div>

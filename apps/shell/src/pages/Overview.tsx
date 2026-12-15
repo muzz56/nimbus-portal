@@ -1,7 +1,10 @@
+import { PageHeader } from '@nimbus/ui';
 import { useEffect } from 'react';
 import { RemoteSlot } from '../federation/RemoteSlot';
 import { registry } from '../federation/registry';
 import { useShell } from '../ShellContext';
+
+const greeting = (h: number) => (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening');
 
 /** One page, four independently deployed remotes (three React, one Vue). Open the inspector here. */
 export function Overview() {
@@ -11,21 +14,23 @@ export function Overview() {
   }, []);
   const has = (n: string) => Boolean(registry.find(n));
   const firstName = auth?.user.name.split(' ')[0] ?? 'there';
+  const now = new Date();
   return (
     <>
-      <div className="page-head">
-        <h1>Hi {firstName}</h1>
-        <p className="muted">Here’s your line at a glance.</p>
-      </div>
+      <PageHeader
+        title={`${greeting(now.getHours())}, ${firstName}`}
+        description="Your bill, your line and anything waiting on you."
+        meta={now.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}
+      />
       <div className="overview-grid">
-        {has('account') && (
-          <div className="area-account">
-            <RemoteSlot name="account" view="summary" />
-          </div>
-        )}
         {has('payments') && (
           <div className="area-payments">
             <RemoteSlot name="payments" view="summary" />
+          </div>
+        )}
+        {has('account') && (
+          <div className="area-account">
+            <RemoteSlot name="account" view="summary" />
           </div>
         )}
         {has('shop') && (

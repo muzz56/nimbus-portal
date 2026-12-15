@@ -1,7 +1,8 @@
 import { gql } from '@apollo/client';
 import { ApolloProvider, useQuery } from '@apollo/client/react';
 import type { ReactRemoteProps } from '@nimbus/contracts';
-import { Badge, Button, Card, Notice, Skeleton, UsageRing, formatDate, formatPhone } from '@nimbus/ui';
+import { Amount, Badge, Button, Card, EmptyState, Meter, Notice, PageHeader, Row, Rows, Skeleton, UsageRing, formatDate, formatPhone, formatRelative } from '@nimbus/ui';
+import { ArrowRight, Check, Plus, Smartphone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import './account.css';
 
@@ -137,12 +138,18 @@ function useCrossRemoteRefresh(props: ReactRemoteProps, refetch: () => unknown) 
   return flash;
 }
 
-function Rings({ usage, size }: { usage: Usage; size: number }) {
+const ICON = { size: 18, strokeWidth: 1.75, 'aria-hidden': true } as const;
+
+/** Data gets the ring (it's the one that runs out); talk, text and hotspot are meters beside it. */
+function UsageBlock({ usage, ringSize, showHotspot }: { usage: Usage; ringSize: number; showHotspot?: boolean }) {
   return (
-    <div className="acc-rings">
-      <UsageRing label="Data" used={usage.data.used} total={usage.data.allowance} unit={usage.data.unit} color="accent" size={size} />
-      <UsageRing label="Talk" used={usage.minutes.used} total={usage.minutes.allowance} unit={usage.minutes.unit} color="sky" size={size} />
-      <UsageRing label="Text" used={usage.texts.used} total={usage.texts.allowance} unit={usage.texts.unit} color="ok" size={size} />
+    <div className="acc-usage">
+      <UsageRing label="Data" used={usage.data.used} total={usage.data.allowance} unit={usage.data.unit} color="brand" size={ringSize} />
+      <div className="acc-meters">
+        <Meter label="Talk" used={usage.minutes.used} total={usage.minutes.allowance} unit={usage.minutes.unit} color="info" />
+        <Meter label="Text" used={usage.texts.used} total={usage.texts.allowance} unit={usage.texts.unit} color="success" />
+        {showHotspot && <Meter label="Hotspot" used={usage.hotspot.used} total={usage.hotspot.allowance} unit={usage.hotspot.unit} color="muted" />}
+      </div>
     </div>
   );
 }
@@ -150,10 +157,16 @@ function Rings({ usage, size }: { usage: Usage; size: number }) {
 function Loading({ summary }: { summary: boolean }) {
   return (
     <Card title={summary ? 'Your plan' : undefined}>
-      <div className="acc-rings" aria-hidden="true">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} height={summary ? 104 : 140} width={summary ? 104 : 140} radius={999} />
-        ))}
+      <div className="acc-usage" aria-hidden="true">
+        <Skeleton height={summary ? 144 : 168} width={summary ? 144 : 168} radius={999} />
+        <div className="acc-meters">
+          {[0, 1].map((i) => (
+            <div key={i} style={{ display: 'grid', gap: 10 }}>
+              <Skeleton height={14} width="60%" />
+              <Skeleton height={6} />
+            </div>
+          ))}
+        </div>
       </div>
       <span className="acc-sr" role="status">
         Loading your usage…
@@ -191,35 +204,38 @@ function AccountView(props: ReactRemoteProps) {
   const number = formatPhone(line.phoneNumber) || 'Number pending';
   const { data: dataMeter } = line.usage;
   const dataLeft = dataMeter.allowance === null ? null : Math.max(0, dataMeter.allowance - dataMeter.used);
+  const resets = formatRelative(line.cycleEnd);
 
   if (summary) {
     return (
       <Card
         className="acc-summary"
-        eyebrow={`${number} · ${line.daysLeftInCycle} days left`}
         title={`${line.plan.name} plan`}
+        description={`${number} · resets ${resets}`}
         action={
-          <Button variant="secondary" size="sm" onClick={() => props.navigate(props.basePath)}>
-            Usage details
+          <Button variant="tertiary" size="sm" icon={<ArrowRight {...ICON} />} onClick={() => props.navigate(props.basePath)}>
+            Usage
           </Button>
         }
       >
         {flash && (
           <p className="acc-flash" role="status">
-            {flash}
+            <Check {...ICON} /> {flash}
           </p>
         )}
-        <Rings usage={line.usage} size={104} />
+        <UsageBlock usage={line.usage} ringSize={144} showHotspot />
         {dataLeft !== null && dataLeft < 5 && (
-          <Notice
-            tone="warn"
-            title="Running low on data"
-            action={
-              <Button size="sm" onClick={() => props.navigate('/shop')}>
-                Add data
-              </Button>
-            }
-          />
+          <div className="acc-low">
+            <Notice
+              tone="warn"
+              title={`${fmtNum(dataLeft)} GB left until ${formatDate(line.cycleEnd)}`}
+              action={
+                <Button size="sm" variant="secondary" onClick={() => props.navigate('/shop')}>
+                  Add data
+                </Button>
+              }
+            />
+          </div>
         )}
       </Card>
     );
@@ -227,10 +243,7 @@ function AccountView(props: ReactRemoteProps) {
 
   return (
     <div className="acc">
-      <header className="acc-head">
-        <h1>Account</h1>
-        <p>Usage, plan and profile for {number}</p>
-      </header>
+      <PageHeader title="Account" description={`Usage, plan and profile for ${number}`} />
 
       {flash && (
         <Notice tone="ok" title={flash}>
@@ -238,94 +251,74 @@ function AccountView(props: ReactRemoteProps) {
         </Notice>
       )}
 
-      <section className="acc-banner" aria-labelledby="acc-plan">
-        <div>
-          <p className="acc-banner__eyebrow">Current plan</p>
-          <h2 id="acc-plan">{line.plan.name}</h2>
-          <p className="acc-banner__price">
-            {line.plan.price.formatted}
-            <span>/month · renews {formatDate(line.cycleEnd)}</span>
+      <div className="acc-top">
+        <Card
+          title="This month’s usage"
+          description={`${line.daysLeftInCycle} days left · resets ${formatDate(line.cycleEnd)}`}
+          action={
+            <Button variant="tonal" size="sm" icon={<Plus {...ICON} />} onClick={() => props.navigate('/shop')}>
+              Add data
+            </Button>
+          }
+        >
+          <UsageBlock usage={line.usage} ringSize={168} showHotspot />
+        </Card>
+
+        <Card className="acc-plan" eyebrow="Current plan" title={line.plan.name}>
+          <p className="acc-plan__price">
+            <Amount cents={line.plan.price.cents} size="lg" />
+            <span className="muted"> /month</span>
           </p>
-          {line.pendingPlan && (
-            <p className="acc-banner__pending">
-              Switching to <strong>{line.pendingPlan.name}</strong> on {formatDate(line.cycleEnd)}
-            </p>
-          )}
-          <ul className="acc-features" aria-label="Plan perks">
+          <p className="acc-plan__renew muted small">
+            Renews {formatDate(line.cycleEnd)}
+            {line.pendingPlan && (
+              <>
+                {' '}
+                · switching to <strong>{line.pendingPlan.name}</strong>
+              </>
+            )}
+          </p>
+          <ul className="acc-perks" aria-label="Plan perks">
             {line.plan.perks.map((f) => (
-              <li key={f}>{f}</li>
+              <li key={f}>
+                <Check size={16} strokeWidth={2} aria-hidden />
+                {f}
+              </li>
             ))}
           </ul>
-        </div>
-        <Button onClick={() => props.navigate('/shop?tab=plans')}>Change plan</Button>
-      </section>
-
-      <Card title="This month’s usage" eyebrow={`${line.daysLeftInCycle} days left · resets ${formatDate(line.cycleEnd)}`}>
-        <Rings usage={line.usage} size={140} />
-        <p className="acc-hotspot muted small">
-          Hotspot: {fmtNum(line.usage.hotspot.used)} of {line.usage.hotspot.allowance === null ? 'unlimited' : `${fmtNum(line.usage.hotspot.allowance)}`} {line.usage.hotspot.unit} used
-        </p>
-        <div className="acc-row">
-          <Button variant="secondary" onClick={() => props.navigate('/shop')}>
-            Add data
+          <Button variant="secondary" block onClick={() => props.navigate('/shop?tab=plans')}>
+            Change plan
           </Button>
-        </div>
-      </Card>
+        </Card>
+      </div>
 
       <div className="acc-grid">
-        <Card title="Subscription">
-          <dl className="acc-dl">
-            <div>
-              <dt>Status</dt>
-              <dd>
-                <Badge tone={line.status === 'ACTIVE' ? 'ok' : 'warn'}>{STATUS_LABEL[line.status]}</Badge>
-              </dd>
-            </div>
-            <div>
-              <dt>Number</dt>
-              <dd>{number}</dd>
-            </div>
-            <div>
-              <dt>SIM</dt>
-              <dd>{line.simType === 'ESIM' ? 'eSIM' : line.simType ? 'Physical SIM' : 'Not set'}</dd>
-            </div>
-            <div>
-              <dt>Account</dt>
-              <dd>
-                {me.account?.accountNumber}
-                {me.account?.status === 'PAYMENT_DUE' && (
-                  <>
-                    {' '}
-                    <Badge tone="warn">Payment due</Badge>
-                  </>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt>Add-ons</dt>
-              <dd>{line.addOns.length ? line.addOns.map((a) => a.addOn.name).join(', ') : 'None'}</dd>
-            </div>
-          </dl>
+        <Card title="Line" flush>
+          <Rows label="Line details">
+            <Row label="Status">
+              <Badge tone={line.status === 'ACTIVE' ? 'ok' : 'warn'} dot>
+                {STATUS_LABEL[line.status]}
+              </Badge>
+            </Row>
+            <Row label="Number">
+              <span className="tnum">{number}</span>
+            </Row>
+            <Row label="SIM">{line.simType === 'ESIM' ? 'eSIM' : line.simType ? 'Physical SIM' : 'Not set'}</Row>
+            <Row label="Account number" hint={me.account?.status === 'PAYMENT_DUE' ? 'A payment is due' : undefined}>
+              <span className="tnum">{me.account?.accountNumber}</span>
+            </Row>
+            <Row label="Add-ons">{line.addOns.length ? line.addOns.map((a) => a.addOn.name).join(', ') : 'None'}</Row>
+          </Rows>
         </Card>
-        <Card title="Profile">
-          <dl className="acc-dl">
-            <div>
-              <dt>Name</dt>
-              <dd>{me.name}</dd>
-            </div>
-            <div>
-              <dt>Email</dt>
-              <dd>{me.email}</dd>
-            </div>
-            <div>
-              <dt>Contact number</dt>
-              <dd>{formatPhone(me.phone) || 'Not set'}</dd>
-            </div>
-            <div>
-              <dt>Customer since</dt>
-              <dd>{formatDate(me.createdAt)}</dd>
-            </div>
-          </dl>
+        <Card title="Profile" flush>
+          <Rows label="Profile">
+            <Row label="Name">{me.name}</Row>
+            <Row label="Email">{me.email}</Row>
+            <Row label="Contact number">
+              <span className="tnum">{formatPhone(me.phone) || 'Not set'}</span>
+            </Row>
+            <Row label="Customer since">{formatDate(me.createdAt)}</Row>
+          </Rows>
         </Card>
       </div>
     </div>
@@ -337,26 +330,23 @@ const fmtNum = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 /** A signed-in customer with no line yet (Jo in the demo data). */
 function NoLine(props: ReactRemoteProps & { summary: boolean; name: string }) {
   const body = (
-    <Notice
-      tone="info"
+    <EmptyState
+      icon={<Smartphone size={22} strokeWidth={1.75} aria-hidden />}
       title="No active line yet"
       action={
-        <Button size="sm" onClick={() => props.navigate('/shop?tab=plans')}>
+        <Button size="sm" variant="secondary" onClick={() => props.navigate('/shop?tab=plans')}>
           Browse plans
         </Button>
       }
     >
-      Usage and plan details appear here once a line is activated.
-    </Notice>
+      Usage and plan details show up here once a line is activated.
+    </EmptyState>
   );
   if (props.summary) return <Card title="Your plan">{body}</Card>;
   return (
     <div className="acc">
-      <header className="acc-head">
-        <h1>Account</h1>
-        <p>Welcome, {props.name}</p>
-      </header>
-      {body}
+      <PageHeader title="Account" description={`Welcome, ${props.name}`} />
+      <Card>{body}</Card>
     </div>
   );
 }

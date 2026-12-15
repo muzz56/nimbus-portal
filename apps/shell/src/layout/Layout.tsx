@@ -1,12 +1,13 @@
 import { gql } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
+import { Kbd, NimbusLockup, NimbusMark } from '@nimbus/ui';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { registry } from '../federation/registry';
 import { DemoControls } from '../devtools/DemoControls';
-import { INSPECTOR_SHORTCUT, useInspector } from '../inspector/Inspector';
+import { useInspector } from '../inspector/Inspector';
 import { useShell } from '../ShellContext';
-import { icons, Logo } from './icons';
+import { icons } from './icons';
 import { Toasts } from './Toasts';
 
 const SHELL_BADGES = gql`
@@ -45,6 +46,8 @@ function useNavBadges() {
   return { cart, balanceDue: balance > 0, justPaid: paidBalance !== null && paidBalance <= 0 };
 }
 
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
 export function Layout() {
   const { auth, theme, setTheme } = useShell();
   const inspector = useInspector();
@@ -72,73 +75,127 @@ export function Layout() {
     if (icon === 'payments' && balanceDue) return <span className="nav-badge nav-badge--warn">Due</span>;
     if (icon === 'shop' && cart > 0)
       return (
-        <span className="nav-badge nav-badge--accent" aria-label={`${cart} in cart`}>
+        <span className="nav-badge nav-badge--count" aria-label={`${cart} in cart`}>
           {cart}
         </span>
       );
     return null;
   };
 
+  const name = auth?.user.name ?? '';
+  const initials = name
+    .split(' ')
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join('');
+  const nextTheme = theme === 'dark' ? 'light' : 'dark';
+  const shortcut = isMac ? ['⌥', '⇧', 'I'] : ['Alt', 'Shift', 'I'];
+
+  const inspectButton = (compact: boolean) => (
+    <button
+      type="button"
+      className={compact ? 'icon-action' : 'side-action'}
+      aria-pressed={inspector.enabled}
+      onClick={inspector.toggle}
+      aria-label={compact ? 'Inspect micro-frontends' : undefined}
+      title={compact ? 'Micro-frontend inspector' : undefined}
+      aria-keyshortcuts="Alt+Shift+I"
+    >
+      {icons.inspect}
+      {!compact && (
+        <>
+          <span>Inspector</span>
+          <span className="side-action__kbd" aria-hidden="true">
+            {shortcut.map((k) => (
+              <Kbd key={k}>{k}</Kbd>
+            ))}
+          </span>
+        </>
+      )}
+    </button>
+  );
+
+  const controlsButton = (compact: boolean) => (
+    <button type="button" className={compact ? 'icon-action' : 'side-action'} onClick={() => setControlsOpen(true)} aria-label="Demo controls" title="Demo controls">
+      {icons.controls}
+      {!compact && <span>Demo controls</span>}
+    </button>
+  );
+
+  const themeButton = (
+    <button type="button" className="icon-action" onClick={() => setTheme(nextTheme)} aria-label={`Switch to ${nextTheme} theme`} title={`Switch to ${nextTheme} theme`}>
+      {theme === 'dark' ? icons.sun : icons.moon}
+    </button>
+  );
+
+  const signOutButton = (
+    <button type="button" className="icon-action" onClick={() => auth?.signOut()} aria-label={`Sign out ${name}`} title="Sign out">
+      {icons.signout}
+    </button>
+  );
+
   return (
     <div className="app">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="topbar">
+
+      <div className="sidebar">
         <NavLink to="/" className="brand" aria-label="Nimbus My Account, overview">
-          <Logo />
-          <span>
-            Nimbus <span className="brand__sub">My Account</span>
-          </span>
+          <NimbusLockup height={18} title="Nimbus" />
+          <span className="brand__sub">My Account</span>
         </NavLink>
-        <nav className="topnav" aria-label="Main">
+        <nav className="sidenav" aria-label="Main">
           {nav.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className="topnav__link">
-              {item.label}
+            <NavLink key={item.to} to={item.to} end={item.end} className="sidenav__link">
+              {icons[item.icon]}
+              <span className="sidenav__label">{item.label}</span>
               {badgeFor(item.icon)}
             </NavLink>
           ))}
         </nav>
+        <div className="sidebar__tools">
+          <p className="sidebar__heading">Demo</p>
+          {inspectButton(false)}
+          {controlsButton(false)}
+        </div>
+        <div className="sidebar__me">
+          <span className="avatar" aria-hidden="true">
+            {initials}
+          </span>
+          <span className="sidebar__who">
+            <strong>{name}</strong>
+            <span>{auth?.user.email}</span>
+          </span>
+          {themeButton}
+          {signOutButton}
+        </div>
+      </div>
+
+      <header className="topbar">
+        <NavLink to="/" className="brand brand--compact" aria-label="Nimbus My Account, overview">
+          <NimbusMark size={24} />
+          <span>My Account</span>
+        </NavLink>
         <div className="topbar__actions">
-          <button
-            type="button"
-            className="icon-action"
-            aria-pressed={inspector.enabled}
-            onClick={inspector.toggle}
-            aria-label="Inspect micro-frontends"
-            title={`Micro-frontend inspector (${INSPECTOR_SHORTCUT})`}
-            aria-keyshortcuts="Alt+Shift+I"
-          >
-            {icons.inspect}
-            <span className="icon-action__label">Inspect</span>
-          </button>
-          <button type="button" className="icon-action" onClick={() => setControlsOpen(true)} aria-label="Demo controls" title="Demo controls">
-            {icons.controls}
-            <span className="icon-action__label">Demo</span>
-          </button>
-          <button
-            type="button"
-            className="icon-action"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-          >
-            {theme === 'dark' ? icons.sun : icons.moon}
-          </button>
-          <button type="button" className="icon-action" onClick={() => auth?.signOut()} aria-label={`Sign out ${auth?.user.name ?? ''}`}>
-            {icons.signout}
-          </button>
+          {inspectButton(true)}
+          {controlsButton(true)}
+          {themeButton}
+          {signOutButton}
         </div>
       </header>
 
-      <main id="main" ref={main} tabIndex={-1} className="main">
-        <Outlet />
-      </main>
-
-      <footer className="footer">
-        <p>
-          Nimbus Mobile is a fictional carrier. Data is fake. Built with Module Federation 2.0 · <a href="https://github.com/muzz56/nimbus-portal">Source</a>
-        </p>
-      </footer>
+      <div className="content">
+        <main id="main" ref={main} tabIndex={-1} className="main">
+          <Outlet />
+        </main>
+        <footer className="footer">
+          <p>
+            Nimbus Mobile is a fictional carrier and every number here is made up. Five apps, deployed separately, composed at runtime with Module Federation 2.0.{' '}
+            <a href="https://github.com/muzz56/nimbus-portal">Source on GitHub</a>
+          </p>
+        </footer>
+      </div>
 
       <nav className="tabbar" aria-label="Main">
         {nav.map((item) => (

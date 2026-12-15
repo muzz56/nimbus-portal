@@ -1,6 +1,7 @@
 import { useMutation } from '@apollo/client/react';
 import type { ReactRemoteProps } from '@nimbus/contracts';
-import { Badge, Button, Dialog, Notice, formatDate, formatMoney } from '@nimbus/ui';
+import { Amount, Badge, Button, Dialog, Notice, formatDate, formatMoney } from '@nimbus/ui';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { CHANGE_PLAN, type Line, type Plan } from './queries';
 
@@ -46,21 +47,24 @@ export function Plans({ plans, line, props }: { plans: Plan[]; line: Line | null
             <li key={p.id} className={`shop-plan${current ? ' is-current' : ''}`}>
               <div className="shop-plan__top">
                 <h3>{p.name}</h3>
-                {current ? <Badge tone="ok">Your plan</Badge> : pending ? <Badge tone="info">Next cycle</Badge> : p.popular ? <Badge tone="accent">Most popular</Badge> : null}
+                {current ? <Badge tone="accent">Your plan</Badge> : pending ? <Badge tone="info">Next cycle</Badge> : p.popular ? <Badge tone="neutral">Most popular</Badge> : null}
               </div>
-              <p className="shop-muted shop-small">{p.tagline}</p>
+              <p className="shop-plan__tagline">{p.tagline}</p>
               <p className="shop-plan__price">
-                {formatMoney(p.price.cents)}
+                <Amount cents={p.price.cents} size="lg" />
                 <span>/mo</span>
               </p>
               <ul className="shop-plan__features">
                 {p.perks.map((f) => (
-                  <li key={f}>{f}</li>
+                  <li key={f}>
+                    <Check size={16} strokeWidth={2} aria-hidden />
+                    {f}
+                  </li>
                 ))}
               </ul>
               <Button
                 block
-                variant={current && !cancelsPending ? 'secondary' : 'primary'}
+                variant={current && !cancelsPending ? 'ghost' : 'secondary'}
                 disabled={!line || pending || (current && !cancelsPending)}
                 onClick={() => {
                   setTiming(cancelsPending ? 'NEXT_CYCLE' : 'NOW');
@@ -80,7 +84,7 @@ export function Plans({ plans, line, props }: { plans: Plan[]; line: Line | null
         description={target ? `New monthly price: ${formatMoney(target.price.cents)}.` : undefined}
         footer={
           <>
-            <Button variant="ghost" onClick={close}>
+            <Button variant="secondary" onClick={close}>
               Cancel
             </Button>
             <Button loading={loading} onClick={confirm}>

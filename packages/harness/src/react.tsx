@@ -20,7 +20,7 @@ function Frame({ name, App, version }: { name: RemoteName; App: ComponentType<Re
         <p>
           <strong>{name}</strong> remote v{version}, running standalone with mock data. In production it renders inside the Nimbus My Account shell.
         </p>
-        <button type="button" className="nui-btn nui-btn--secondary nui-btn--sm" onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}>
+        <button type="button" className="nui-btn nui-btn--tonal nui-btn--sm" onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}>
           {theme === 'dark' ? 'Light' : 'Dark'} theme
         </button>
       </header>
@@ -36,8 +36,8 @@ export function renderStandalone(name: RemoteName, App: ComponentType<ReactRemot
 }
 
 export const harnessCss = `
-body { margin: 0; background: var(--n-bg); color: var(--n-ink); font-family: var(--n-font); }
-.harness-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px dashed var(--n-line); font-size: 14px; color: var(--n-muted); }
+body { margin: 0; background: var(--nb-bg); color: var(--nb-ink); font: var(--nb-text-body); -webkit-font-smoothing: antialiased; }
+.harness-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px dashed var(--nb-line-strong); font: var(--nb-text-small); color: var(--nb-muted); }
 .harness-bar p { margin: 0; }
 .harness-main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
 `;

@@ -1,12 +1,15 @@
 import { useMutation } from '@apollo/client/react';
 import type { ReactRemoteProps } from '@nimbus/contracts';
-import { Badge, Button, Card, Notice, formatMoney } from '@nimbus/ui';
+import { Amount, Button, Card, EmptyState, Notice, formatMoney } from '@nimbus/ui';
+import { Check, Gauge, Globe, Plane, Plus, ShoppingBag, Wifi } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { useCart } from './cart';
 import { PURCHASE_ADD_ON, newIdempotencyKey, type AddOn, type AddOnKind, type Line, type UnionResult } from './queries';
 
 const KIND_LABEL: Record<AddOnKind, string> = { DATA: 'Data', HOTSPOT: 'Hotspot', INTL: 'World calling', ROAM: 'Travel' };
-const KIND_TONE: Record<AddOnKind, 'accent' | 'info' | 'neutral' | 'ok'> = { DATA: 'accent', HOTSPOT: 'ok', INTL: 'neutral', ROAM: 'info' };
+const KIND_ORDER: AddOnKind[] = ['DATA', 'ROAM', 'HOTSPOT', 'INTL'];
+const ICON = { size: 18, strokeWidth: 1.75, 'aria-hidden': true } as const;
+const KIND_ICON: Record<AddOnKind, React.ReactNode> = { DATA: <Gauge {...ICON} />, HOTSPOT: <Wifi {...ICON} />, INTL: <Globe {...ICON} />, ROAM: <Plane {...ICON} /> };
 
 type Purchase = UnionResult & { id?: string; number?: string };
 interface Receipt {
@@ -61,24 +64,44 @@ export function AddOns({ addOns, line, creditCents, cart, props }: { addOns: Add
 
   return (
     <div className="shop-addons">
-      <ul className="shop-cards" aria-label="Add-ons">
-        {addOns.map((a) => {
-          const inCart = cart.ids.includes(a.id);
-          return (
-            <li key={a.id} className={`shop-card${inCart ? ' is-selected' : ''}`}>
-              <Badge tone={KIND_TONE[a.kind]}>{KIND_LABEL[a.kind]}</Badge>
-              <h3>{a.name}</h3>
-              <p className="shop-muted">{a.description}</p>
-              <div className="shop-card__foot">
-                <strong>{formatMoney(a.price.cents)}</strong>
-                <Button size="sm" variant={inCart ? 'secondary' : 'primary'} onClick={() => cart.toggle(a.id)} aria-pressed={inCart} aria-label={`${inCart ? 'Remove' : 'Add'} ${a.name}`}>
-                  {inCart ? 'Remove' : 'Add'}
-                </Button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+      <Card title="Add-ons" description="One-off extras for this billing cycle. They end when your plan renews." flush>
+        <div className="shop-groups">
+          {KIND_ORDER.filter((k) => addOns.some((a) => a.kind === k)).map((kind) => (
+            <section key={kind} className="shop-group" aria-label={KIND_LABEL[kind]}>
+              <h3 className="shop-group__title">{KIND_LABEL[kind]}</h3>
+              <ul className="shop-rows">
+                {addOns
+                  .filter((a) => a.kind === kind)
+                  .map((a) => {
+                    const inCart = cart.ids.includes(a.id);
+                    return (
+                      <li key={a.id} className={`shop-row${inCart ? ' is-selected' : ''}`}>
+                        <span className={`shop-tile shop-tile--${kind.toLowerCase()}`} aria-hidden="true">
+                          {KIND_ICON[kind]}
+                        </span>
+                        <span className="shop-row__text">
+                          <strong>{a.name}</strong>
+                          <span>{a.description}</span>
+                        </span>
+                        <Amount cents={a.price.cents} size="sm" />
+                        <Button
+                          size="sm"
+                          variant="tonal"
+                          icon={inCart ? <Check {...ICON} /> : <Plus {...ICON} />}
+                          onClick={() => cart.toggle(a.id)}
+                          aria-pressed={inCart}
+                          aria-label={`${inCart ? 'Remove' : 'Add'} ${a.name}`}
+                        >
+                          {inCart ? 'Added' : 'Add'}
+                        </Button>
+                      </li>
+                    );
+                  })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </Card>
 
       <Card className="shop-cart" title="Your cart" headingLevel={2} as="aside">
         <div className="shop-stack">
@@ -95,7 +118,9 @@ export function AddOns({ addOns, line, creditCents, cart, props }: { addOns: Add
           {!line ? (
             <p className="shop-muted">Add-ons need an active line.</p>
           ) : items.length === 0 ? (
-            <p className="shop-muted">{receipt ? 'Anything else?' : 'Your cart is empty. Add a data top-up or a roam pass.'}</p>
+            <EmptyState icon={<ShoppingBag size={22} strokeWidth={1.75} aria-hidden />} title={receipt ? 'Anything else?' : 'Your cart is empty'}>
+              Add a data top-up before you run out, or a travel pass before your next trip.
+            </EmptyState>
           ) : (
             <>
               <ul className="shop-lines">
@@ -107,7 +132,7 @@ export function AddOns({ addOns, line, creditCents, cart, props }: { addOns: Add
                 ))}
                 <li className="shop-lines__total">
                   <span>Total</span>
-                  <span>{formatMoney(total)}</span>
+                  <Amount cents={total} size="md" />
                 </li>
               </ul>
               {creditCovers ? (
@@ -125,8 +150,8 @@ export function AddOns({ addOns, line, creditCents, cart, props }: { addOns: Add
               ) : (
                 <p className="shop-muted shop-small">Charged to your default card.</p>
               )}
-              <Button block loading={busy} onClick={checkout}>
-                Check out
+              <Button block size="lg" loading={busy} onClick={checkout}>
+                Check out · {formatMoney(total)}
               </Button>
             </>
           )}

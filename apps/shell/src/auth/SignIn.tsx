@@ -1,8 +1,8 @@
 import { gql } from '@apollo/client';
 import { useMutation, useQuery } from '@apollo/client/react';
-import { Button, Card, Field, Notice } from '@nimbus/ui';
+import { Button, Field, NimbusLockup, NimbusMark, Notice } from '@nimbus/ui';
+import { Check, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Logo } from '../layout/icons';
 import type { Session } from './session';
 
 const DEMO_USERS = gql`
@@ -108,73 +108,103 @@ export function SignIn({ onSignedIn }: { onSignedIn(session: Session): void }) {
 
   return (
     <main id="main" className="signin">
-      <div className="signin__brand">
-        <Logo />
-        <p>
-          Nimbus <span className="brand__sub">My Account</span>
-        </p>
-      </div>
-      <Card title={sentTo ? 'Enter your code' : 'Sign in'} eyebrow="Fictional demo">
-        {!sentTo ? (
-          <form
-            className="stack"
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault();
-              void sendCode(email);
-            }}
-          >
-            <Field label="Email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            {error && <Notice tone="bad" title={error} />}
-            <Button type="submit" loading={requesting.loading} block>
-              Email me a code
-            </Button>
-          </form>
-        ) : (
-          <form className="stack" noValidate onSubmit={verify}>
-            <p className="muted small signin__sent">
-              We sent a 6-digit code to <strong>{sentTo}</strong>.
-              {demoCode && (
-                <>
-                  {' '}
-                  Demo mode, so here it is: <code>{demoCode}</code>
-                </>
-              )}
-            </p>
-            <Field ref={codeInput} label="Code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
-            {error && <Notice tone="bad" title={error} />}
-            <Button type="submit" loading={verifying.loading} block>
-              Sign in
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setSentTo(null);
-                setCode('');
-                setError(null);
+      <div className="signin__panel">
+        <div className="signin__inner">
+          <div className="signin__brand">
+            <NimbusLockup height={22} title="Nimbus" />
+            <span>My Account</span>
+          </div>
+          <div className="signin__title">
+            <h1>{sentTo ? 'Enter your code' : 'Sign in'}</h1>
+            <p>{sentTo ? 'It expires in 10 minutes.' : 'No password. We’ll email you a 6-digit code.'}</p>
+          </div>
+          {!sentTo ? (
+            <form
+              className="stack"
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                void sendCode(email);
               }}
             >
-              Use a different email
-            </Button>
-          </form>
-        )}
-        {!sentTo && demo?.demoUsers.length ? (
-          <div className="signin__demo">
-            <p className="muted small">Or continue as a demo customer:</p>
-            <ul className="signin__people">
-              {demo.demoUsers.map((u) => (
-                <li key={u.email}>
-                  <button type="button" className="signin__person" onClick={() => void sendCode(u.email)} aria-label={`Continue as ${u.name}. ${u.description}`}>
-                    <strong>{u.name}</strong>
-                    <span>{u.description}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-      </Card>
-      <p className="muted small signin__foot">Nimbus Mobile is a fictional carrier. No real accounts or payments.</p>
+              <Field label="Email" type="email" autoComplete="username" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              {error && <Notice tone="bad" title={error} />}
+              <Button type="submit" size="lg" loading={requesting.loading} block>
+                Email me a code
+              </Button>
+            </form>
+          ) : (
+            <form className="stack" noValidate onSubmit={verify}>
+              <p className="muted small signin__sent">
+                We sent it to <strong>{sentTo}</strong>.
+                {demoCode && (
+                  <>
+                    {' '}
+                    Demo mode, so here it is: <code className="signin__code">{demoCode}</code>
+                  </>
+                )}
+              </p>
+              <Field ref={codeInput} label="Code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+              {error && <Notice tone="bad" title={error} />}
+              <Button type="submit" size="lg" loading={verifying.loading} block>
+                Sign in
+              </Button>
+              <Button
+                variant="tertiary"
+                onClick={() => {
+                  setSentTo(null);
+                  setCode('');
+                  setError(null);
+                }}
+              >
+                Use a different email
+              </Button>
+            </form>
+          )}
+          {!sentTo && demo?.demoUsers.length ? (
+            <div className="signin__demo">
+              <p className="muted small">Or try it as one of our demo customers</p>
+              <ul className="signin__people">
+                {demo.demoUsers.map((u) => (
+                  <li key={u.email}>
+                    <button type="button" className="signin__person" onClick={() => void sendCode(u.email)} aria-label={`Continue as ${u.name}. ${u.description}`}>
+                      <span className="avatar" aria-hidden="true">
+                        {u.name
+                          .split(' ')
+                          .map((p) => p[0])
+                          .join('')}
+                      </span>
+                      <span className="signin__person-text">
+                        <strong>{u.name}</strong>
+                        <span>{u.description}</span>
+                      </span>
+                      <ChevronRight size={18} strokeWidth={1.75} aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <p className="signin__foot">Nimbus Mobile is a fictional carrier. No real accounts, cards or payments.</p>
+        </div>
+      </div>
+      <div className="signin__art" aria-hidden="true">
+        <span className="signin__art-mark">
+          <NimbusMark size={360} color="var(--nb-on-brand)" />
+        </span>
+        <h2>Your line, your bill, one place.</h2>
+        <ul>
+          <li>
+            <Check size={18} strokeWidth={2.25} /> Pay your bill and see what changed since last month
+          </li>
+          <li>
+            <Check size={18} strokeWidth={2.25} /> Watch your data before it runs out, not after
+          </li>
+          <li>
+            <Check size={18} strokeWidth={2.25} /> Switch plans and upgrade phones without a call
+          </li>
+        </ul>
+      </div>
     </main>
   );
 }

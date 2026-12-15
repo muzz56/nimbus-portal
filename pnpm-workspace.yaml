@@ -6,6 +6,10 @@ packages:
 # remotes, because it is shared as a strict singleton.
 catalog:
   '@apollo/client': 4.3.11
+  '@fontsource-variable/instrument-sans': 5.3.1
+  '@fontsource-variable/schibsted-grotesk': 5.3.1
+  '@lucide/vue': 1.92.0
+  lucide-react: 1.92.0
   '@module-federation/enhanced': 2.9.7
   '@module-federation/rsbuild-plugin': 2.9.7
   '@rsbuild/core': 2.3.10
@@ -33,6 +37,8 @@ minimumReleaseAgeExclude:
   - '@turbo/windows-arm64@2.11.15'
   - turbo-ignore@2.11.15
   - turbo@2.11.15
+  - lucide-react@1.92.0
+  - '@lucide/vue@1.92.0'
 
 # msw's postinstall only copies its service worker; we run `msw init` ourselves and commit the file.
 allowBuilds:

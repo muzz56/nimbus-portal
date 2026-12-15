@@ -1,5 +1,6 @@
 import type { MountHandle, MountModule, RemoteContext, RemoteManifestEntry, RemoteName, RemoteView } from '@nimbus/contracts';
 import { Button, Card, Skeleton } from '@nimbus/ui';
+import { CloudOff } from 'lucide-react';
 import { Component, Suspense, use, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ErrorInfo, type ReactNode } from 'react';
 import { InspectorFrame } from '../inspector/Inspector';
 import { config } from '../config';
@@ -38,13 +39,18 @@ export function RemoteFallback({ entry, onRetry }: { entry: RemoteManifestEntry;
   const blocked = registry.isBlocked(entry.name);
   return (
     <Card className="remote-fallback" as="section" headingLevel={2} title={`${entry.title} is temporarily unavailable`}>
+      <span className="remote-fallback__icon" aria-hidden="true">
+        <CloudOff size={20} strokeWidth={1.75} />
+      </span>
       <p className="muted">
         The rest of your account still works. {blocked ? 'This outage is simulated from Demo controls.' : 'We’ve let the team know and will keep trying.'}
       </p>
       <div className="row">
-        <Button onClick={onRetry}>Retry</Button>
+        <Button variant="secondary" size="sm" onClick={onRetry}>
+          Retry
+        </Button>
         {blocked && (
-          <Button variant="ghost" onClick={() => registry.setBlocked(entry.name, false)}>
+          <Button variant="tertiary" size="sm" onClick={() => registry.setBlocked(entry.name, false)}>
             End simulated outage
           </Button>
         )}
@@ -115,10 +121,11 @@ function ForeignRemote({ name, ctx }: { name: RemoteName; ctx: RemoteContext }) 
 function RemoteSkeleton({ view }: { view: RemoteView }) {
   return (
     <div className="nui-card remote-skeleton" role="status" aria-label="Loading">
-      <Skeleton height={14} width="30%" />
-      <Skeleton height={24} width="60%" />
-      {view === 'full' && <Skeleton height={140} />}
-      <Skeleton height={14} width="80%" />
+      <Skeleton height={12} width="28%" />
+      <Skeleton height={28} width="55%" />
+      {view === 'full' && <Skeleton height={160} radius={14} />}
+      <Skeleton height={12} width="80%" />
+      <Skeleton height={12} width="64%" />
     </div>
   );
 }

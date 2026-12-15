@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import type { Order, OrderStatus } from './queries';
 
 const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
@@ -30,7 +31,7 @@ export function Timeline({ order, label }: { order: Order; label: string }) {
       {steps.map((s, i) => (
         <li key={s.status} className={s.at ? 'is-done' : i === current ? 'is-current' : undefined} aria-current={i === current ? 'step' : undefined}>
           <span className="shop-timeline__dot" aria-hidden="true">
-            {s.at ? '✓' : ''}
+            {s.at ? <Check size={14} strokeWidth={2.5} /> : null}
           </span>
           <span className="shop-timeline__label">{LABEL[s.status]}</span>
           <span className="shop-timeline__at">{s.at ? time.format(new Date(s.at)) : i === current ? 'In progress' : 'Pending'}</span>

@@ -1,6 +1,7 @@
 import { ApolloProvider, useQuery } from '@apollo/client/react';
 import type { ReactRemoteProps } from '@nimbus/contracts';
-import { Badge, Button, Card, Notice, Skeleton, formatMoney } from '@nimbus/ui';
+import { Amount, Button, Card, Notice, PageHeader, Skeleton, formatMoney } from '@nimbus/ui';
+import { ArrowRight, Check, ChevronRight, Gauge, Plus, Smartphone } from 'lucide-react';
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { AddOns } from './AddOns';
 import { useCart } from './cart';
@@ -21,39 +22,61 @@ const initialTab = (): Tab => {
   return t === 'plans' || t === 'upgrade' ? t : 'addons';
 };
 
+const ICON = { size: 18, strokeWidth: 1.75, 'aria-hidden': true } as const;
+
 function Summary({ props, data }: { props: ReactRemoteProps; data: CatalogData }) {
   const cart = useCart(props.bus);
   const boosts = data.addOns.filter((a) => a.kind === 'DATA').slice(0, 2);
   return (
     <Card
       title="Shop"
-      eyebrow="Add-ons and upgrades"
+      description="Top up, switch plans or upgrade your phone"
       action={
-        <Button variant="secondary" size="sm" onClick={() => props.navigate(props.basePath)}>
+        <Button variant="tertiary" size="sm" icon={<ArrowRight {...ICON} />} onClick={() => props.navigate(props.basePath)}>
           {cart.ids.length ? `Cart (${cart.ids.length})` : 'Browse'}
         </Button>
       }
+      flush
     >
       <ul className="shop-mini">
         {boosts.map((a) => {
           const inCart = cart.ids.includes(a.id);
           return (
             <li key={a.id}>
-              <div>
+              <span className="shop-tile shop-tile--data" aria-hidden="true">
+                <Gauge {...ICON} />
+              </span>
+              <span className="shop-mini__text">
                 <strong>{a.name}</strong>
-                <span className="shop-muted shop-small">{formatMoney(a.price.cents)}</span>
-              </div>
-              <Button size="sm" variant={inCart ? 'secondary' : 'primary'} aria-pressed={inCart} onClick={() => cart.toggle(a.id)} aria-label={`${inCart ? 'Remove' : 'Add'} ${a.name}`}>
-                {inCart ? 'In cart' : 'Add'}
+                <span>{a.description}</span>
+              </span>
+              <Amount cents={a.price.cents} size="sm" />
+              <Button
+                size="sm"
+                variant="tonal"
+                icon={inCart ? <Check {...ICON} /> : <Plus {...ICON} />}
+                aria-pressed={inCart}
+                onClick={() => cart.toggle(a.id)}
+                aria-label={`${inCart ? 'Remove' : 'Add'} ${a.name}`}
+              >
+                {inCart ? 'Added' : 'Add'}
               </Button>
             </li>
           );
         })}
+        <li>
+          <button type="button" className="shop-promo" onClick={() => props.navigate(`${props.basePath}?tab=upgrade`)}>
+            <span className="shop-tile" aria-hidden="true">
+              <Smartphone {...ICON} />
+            </span>
+            <span className="shop-mini__text">
+              <strong>Upgrade your phone</strong>
+              <span>Trade in your current one for credit</span>
+            </span>
+            <ChevronRight {...ICON} />
+          </button>
+        </li>
       </ul>
-      <button type="button" className="shop-promo" onClick={() => props.navigate(`${props.basePath}?tab=upgrade`)}>
-        <Badge tone="accent">New</Badge>
-        <span>Upgrade your phone with trade-in credit →</span>
-      </button>
     </Card>
   );
 }
@@ -65,7 +88,16 @@ function ShopView(props: ReactRemoteProps) {
   const id = useId();
   const cart = useCart(props.bus);
 
-  if (!data && loading) return <Skeleton height={props.view === 'summary' ? 200 : 420} />;
+  if (!data && loading)
+    return (
+      <Card title={props.view === 'summary' ? 'Shop' : undefined}>
+        <div className="shop-stack">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} height={48} />
+          ))}
+        </div>
+      </Card>
+    );
   if (!data)
     return (
       <Notice
@@ -102,18 +134,7 @@ function ShopView(props: ReactRemoteProps) {
 
   return (
     <div className="shop">
-      <header className="shop-head">
-        <h1>Shop</h1>
-        <p className="shop-muted">
-          {credit > 0 ? (
-            <>
-              Account credit: <strong>{formatMoney(credit)}</strong>
-            </>
-          ) : (
-            'Add-ons, plans and new phones'
-          )}
-        </p>
-      </header>
+      <PageHeader title="Shop" description="Add-ons, plans and new phones" meta={credit > 0 ? `${formatMoney(credit)} account credit` : undefined} />
       <div role="tablist" aria-label="Shop sections" className="shop-tabs" onKeyDown={onKeyDown}>
         {TABS.map((t) => (
           <button

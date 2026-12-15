@@ -20,6 +20,7 @@
     "@nimbus/mock-api": "workspace:*",
     "@nimbus/ui": "workspace:*",
     "graphql": "catalog:",
+    "lucide-react": "catalog:",
     "msw": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
@@ -37,5 +38,9 @@
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
-  "msw": { "workerDirectory": ["public"] }
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
+  }
 }

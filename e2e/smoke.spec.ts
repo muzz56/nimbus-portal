@@ -7,7 +7,7 @@ test('the shell loads every remote from the runtime manifest', async ({ page }) 
   const errors = trackErrors(page);
   await signIn(page);
 
-  await expect(page.getByRole('heading', { level: 1, name: /Hi Alex/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /, Alex$/ })).toBeVisible();
   for (const name of REMOTES) await expect(frame(page, name)).toHaveAttribute('data-status', 'loaded');
 
   // Each remote rendered its own content (three React, one Vue through the mount contract).
