@@ -1,0 +1,39 @@
+{
+  "name": "@nimbus/harness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lets each remote run on its own (no shell) with a signed-in mock client, the event bus and a theme toggle",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react.tsx",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@nimbus/contracts": "workspace:*",
+    "@nimbus/events": "workspace:*",
+    "@nimbus/mock-api": "workspace:*"
+  },
+  "peerDependencies": {
+    "@apollo/client": "^4.0.0",
+    "graphql": "^16.0.0",
+    "rxjs": "^7.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@apollo/client": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "graphql": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "rxjs": "catalog:",
+    "typescript": "catalog:"
+  }
+}

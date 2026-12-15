@@ -1,0 +1,33 @@
+{
+  "name": "@nimbus/support",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Support remote for Nimbus My Account (Vue 3), mounted through the framework-agnostic mount contract",
+  "scripts": {
+    "dev": "rsbuild dev",
+    "build": "rsbuild build",
+    "preview": "rsbuild preview",
+    "typecheck": "vue-tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@apollo/client": "catalog:",
+    "@nimbus/contracts": "workspace:*",
+    "@nimbus/events": "workspace:*",
+    "graphql": "catalog:",
+    "rxjs": "catalog:",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@module-federation/rsbuild-plugin": "catalog:",
+    "@nimbus/harness": "workspace:*",
+    "@nimbus/mf-config": "workspace:*",
+    "@nimbus/mock-api": "workspace:*",
+    "@nimbus/ui": "workspace:*",
+    "@rsbuild/core": "catalog:",
+    "@rsbuild/plugin-vue": "catalog:",
+    "turbo-ignore": "2.11.15",
+    "typescript": "catalog:",
+    "vue-tsc": "catalog:"
+  }
+}

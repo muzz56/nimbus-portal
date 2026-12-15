@@ -1,0 +1,39 @@
+packages:
+  - apps/*
+  - packages/*
+
+# One version of each dependency for every app. React must match exactly across the shell and the
+# remotes, because it is shared as a strict singleton.
+catalog:
+  '@apollo/client': 4.3.11
+  '@module-federation/enhanced': 2.9.7
+  '@module-federation/rsbuild-plugin': 2.9.7
+  '@rsbuild/core': 2.3.10
+  '@rsbuild/plugin-react': 2.1.1
+  '@rsbuild/plugin-vue': 2.0.1
+  '@types/react': 19.3.4
+  '@types/react-dom': 19.3.0
+  graphql: 16.15.0
+  msw: 2.15.0
+  react: 19.3.1
+  react-dom: 19.3.1
+  react-router: 7.18.7
+  rxjs: 7.8.2
+  typescript: 5.9.3
+  vitest: 5.1.2
+  vue: 3.5.47
+  vue-tsc: 3.4.1
+
+minimumReleaseAgeExclude:
+  - '@turbo/darwin-64@2.11.15'
+  - '@turbo/darwin-arm64@2.11.15'
+  - '@turbo/linux-64@2.11.15'
+  - '@turbo/linux-arm64@2.11.15'
+  - '@turbo/windows-64@2.11.15'
+  - '@turbo/windows-arm64@2.11.15'
+  - turbo-ignore@2.11.15
+  - turbo@2.11.15
+
+# msw's postinstall only copies its service worker; we run `msw init` ourselves and commit the file.
+allowBuilds:
+  msw: false

@@ -1,0 +1,36 @@
+{
+  "name": "@nimbus/mock-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "In-browser implementation of the Nimbus GraphQL schema, served through MSW until the real API is live",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./browser": "./src/browser.ts",
+    "./package.json": "./package.json",
+    "./apollo": "./src/apollo.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
+    "schema": "node scripts/subset-schema.mjs",
+    "sync-schema": "cp ../../../nimbus-api/packages/client/schema.graphql api-schema.graphql && node scripts/subset-schema.mjs"
+  },
+  "dependencies": {
+    "graphql": "catalog:",
+    "msw": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "@apollo/client": "catalog:",
+    "rxjs": "catalog:",
+    "@types/node": "^22.20.8"
+  },
+  "peerDependencies": {
+    "@apollo/client": "^4.0.0",
+    "rxjs": "^7.0.0"
+  }
+}

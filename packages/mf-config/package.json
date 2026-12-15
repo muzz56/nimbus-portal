@@ -1,0 +1,10 @@
+{
+  "name": "@nimbus/mf-config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Build-time Module Federation settings shared by the shell and every remote",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": { ".": { "types": "./index.d.ts", "default": "./index.js" } }
+}

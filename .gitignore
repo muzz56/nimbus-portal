@@ -1,0 +1,12 @@
+node_modules
+dist
+.turbo
+@mf-types
+.mf
+.vercel
+test-results
+playwright-report
+*.log
+.DS_Store
+.env*.local
+apps/shell/public/remotes.manifest.json

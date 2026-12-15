@@ -1,0 +1,43 @@
+import type { ComponentType } from 'react';
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import type { ReactRemoteProps, RemoteContext, RemoteName, Theme } from '@nimbus/contracts';
+import { createStandaloneContext } from './index';
+
+function Frame({ name, App, version }: { name: RemoteName; App: ComponentType<ReactRemoteProps>; version: string }) {
+  const [ctx, setCtx] = useState<RemoteContext | null>(null);
+  const [theme, setTheme] = useState<Theme>('dark');
+  useEffect(() => {
+    void createStandaloneContext(name).then(setCtx);
+  }, [name]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    ctx?.bus.emit('theme:changed', { theme });
+  }, [theme, ctx]);
+  return (
+    <>
+      <header className="harness-bar">
+        <p>
+          <strong>{name}</strong> remote v{version}, running standalone with mock data. In production it renders inside the Nimbus My Account shell.
+        </p>
+        <button type="button" className="nui-btn nui-btn--secondary nui-btn--sm" onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}>
+          {theme === 'dark' ? 'Light' : 'Dark'} theme
+        </button>
+      </header>
+      <main className="harness-main">{ctx ? <App {...ctx} theme={theme} /> : <p>Signing in to the mock API…</p>}</main>
+    </>
+  );
+}
+
+/** Render a React remote on its own page, for local development and the remote's own deployment URL. */
+export function renderStandalone(name: RemoteName, App: ComponentType<ReactRemoteProps>, version: string) {
+  const el = document.getElementById('root');
+  if (el) createRoot(el).render(<Frame name={name} App={App} version={version} />);
+}
+
+export const harnessCss = `
+body { margin: 0; background: var(--n-bg); color: var(--n-ink); font-family: var(--n-font); }
+.harness-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px dashed var(--n-line); font-size: 14px; color: var(--n-muted); }
+.harness-bar p { margin: 0; }
+.harness-main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+`;

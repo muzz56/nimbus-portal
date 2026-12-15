@@ -1,0 +1,64 @@
+/* Nimbus design tokens. Framework-free: the Vue remote uses these variables too. */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --n-bg: #121433;
+  --n-surface: #191c44;
+  --n-raised: #20245a;
+  --n-line: #2e3270;
+  --n-ink: #ecebff;
+  --n-muted: #a4a7d8;
+  --n-accent: #b9a7ff;
+  --n-accent-strong: #8f78ff;
+  --n-accent-ink: #121433;
+  --n-sky: #7fd8ff;
+  --n-warm: #ffc857;
+  --n-ok: #7be0ae;
+  --n-bad: #ff9aa8;
+  --n-focus: #7fd8ff;
+  /* text on --n-ok / --n-warm / --n-bad fills */
+  --n-on-status: #10122b;
+  --n-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  --n-scrim: rgb(8 9 30 / 0.7);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --n-bg: #f5f4ff;
+  --n-surface: #ffffff;
+  --n-raised: #eeebff;
+  --n-line: #d9d5f3;
+  --n-ink: #17183a;
+  --n-muted: #555887;
+  --n-accent: #5b45e0;
+  --n-accent-strong: #4630c8;
+  --n-accent-ink: #ffffff;
+  --n-sky: #0b6fa4;
+  --n-warm: #8a5a00;
+  --n-ok: #137a4a;
+  --n-bad: #b4233a;
+  --n-focus: #4630c8;
+  --n-on-status: #ffffff;
+  --n-shadow: 0 1px 2px rgb(23 24 58 / 0.06), 0 12px 28px -18px rgb(23 24 58 / 0.35);
+  --n-scrim: rgb(23 24 58 / 0.45);
+}
+
+:root {
+  --n-font: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --n-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --n-radius-sm: 8px;
+  --n-radius: 14px;
+  --n-radius-lg: 20px;
+  --n-space-1: 4px;
+  --n-space-2: 8px;
+  --n-space-3: 12px;
+  --n-space-4: 16px;
+  --n-space-5: 24px;
+  --n-space-6: 32px;
+  --n-text-xs: 0.75rem;
+  --n-text-sm: 0.875rem;
+  --n-text-md: 1rem;
+  --n-text-lg: 1.25rem;
+  --n-text-xl: 1.6rem;
+  --n-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["@rsbuild/core/types"] },
+  "include": ["src", "rsbuild.config.ts"]
+}

@@ -1,0 +1,37 @@
+{
+  "name": "@nimbus/payments",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Payments remote for Nimbus My Account (React, Module Federation)",
+  "scripts": {
+    "dev": "rsbuild dev",
+    "build": "rsbuild build",
+    "preview": "rsbuild preview",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@apollo/client": "catalog:",
+    "@nimbus/contracts": "workspace:*",
+    "@nimbus/events": "workspace:*",
+    "@nimbus/ui": "workspace:*",
+    "graphql": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "rxjs": "catalog:"
+  },
+  "devDependencies": {
+    "@module-federation/rsbuild-plugin": "catalog:",
+    "@nimbus/harness": "workspace:*",
+    "@nimbus/mf-config": "workspace:*",
+    "@nimbus/mock-api": "workspace:*",
+    "@rsbuild/core": "catalog:",
+    "@rsbuild/plugin-react": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "turbo-ignore": "2.11.15",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

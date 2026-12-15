@@ -1,0 +1,41 @@
+{
+  "name": "@nimbus/shell",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Host app for Nimbus My Account: navigation, auth, theming and runtime composition of remotes",
+  "scripts": {
+    "manifest": "node scripts/write-manifest.mjs",
+    "dev": "node scripts/write-manifest.mjs && rsbuild dev",
+    "build": "node scripts/write-manifest.mjs && rsbuild build",
+    "preview": "rsbuild preview",
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@apollo/client": "catalog:",
+    "@module-federation/enhanced": "catalog:",
+    "@nimbus/contracts": "workspace:*",
+    "@nimbus/events": "workspace:*",
+    "@nimbus/mock-api": "workspace:*",
+    "@nimbus/ui": "workspace:*",
+    "graphql": "catalog:",
+    "msw": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:",
+    "rxjs": "catalog:"
+  },
+  "devDependencies": {
+    "@module-federation/rsbuild-plugin": "catalog:",
+    "@nimbus/mf-config": "workspace:*",
+    "@rsbuild/core": "catalog:",
+    "@rsbuild/plugin-react": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "turbo-ignore": "2.11.15",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "msw": { "workerDirectory": ["public"] }
+}
