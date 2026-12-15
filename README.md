@@ -4,7 +4,7 @@ A self-care portal for Nimbus Mobile, built as **micro-frontends with Module Fed
 
 Fictional brand and data. Built with AI-assisted engineering (Claude Code).
 
-**Live:** _added after the first Vercel deploy_ · **API:** [nimbus-api](https://github.com/muzz56/nimbus-api), the GraphQL backend shared with the other Nimbus projects
+**Live:** [nimbus-my-account.vercel.app](https://nimbus-my-account.vercel.app) · **API:** [nimbus-api](https://github.com/muzz56/nimbus-api), the GraphQL backend shared with the other Nimbus projects
 
 ![Overview: four remotes composed by the shell](docs/overview.png)
 
@@ -226,7 +226,7 @@ The remotes serve only public static files, so `*` is safe. To lock it down, rep
 
 ### The shell
 
-Follow the same steps with **Root Directory** `apps/shell` and project name `nimbus-portal`. Add these environment variables before deploying:
+Follow the same steps with **Root Directory** `apps/shell` and project name `nimbus-my-account` (`nimbus-portal.vercel.app` is taken by an unrelated site). Add these environment variables before deploying:
 
 | Variable | Value |
 |---|---|
