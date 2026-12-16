@@ -1,5 +1,6 @@
 import { GraphQLError } from 'graphql';
 import {
+  ACCOUNT_PROMOS,
   ADD_ONS,
   DEVICES,
   PLANS,
@@ -10,6 +11,7 @@ import {
   nextId,
   resetDb,
   saveDb,
+  skuOf,
   time,
   type CardRow,
   type CustomerRow,
@@ -30,16 +32,36 @@ const money = (cents: number) => ({
   formatted: `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`,
 });
 
-const unauthenticated = () => new GraphQLError('Sign in to continue.', { extensions: { code: 'UNAUTHENTICATED' } });
+const unauthenticated = (message = 'Sign in to continue.', reason?: string) =>
+  new GraphQLError(message, { extensions: { code: 'UNAUTHENTICATED', ...(reason ? { reason } : {}) } });
+
+const ACCESS_TTL = 15 * 60_000;
+const SANDBOX_TTL = 60 * 60_000;
 const validation = (message: string, field = 'input') => ({ __typename: 'ValidationError', code: 'VALIDATION_FAILED', message, issues: [{ field, message }] });
 const notEligible = (reason: string) => ({ __typename: 'NotEligibleError', code: 'NOT_ELIGIBLE', message: reason, reason });
 const declined = () => ({ __typename: 'PaymentDeclinedError', code: 'PAYMENT_DECLINED', message: 'Your card was declined. Try another card.', declineCode: 'card_declined' });
 
+/** Like the API: a missing, expired or unknown access token is simply signed out (me is null, mutations throw). */
 function customerFor(ctx: MockContext): CustomerRow | null {
   if (!ctx.token) return null;
   const db = getDb();
-  const id = db.sessions[ctx.token];
-  return db.customers.find((c) => c.id === id) ?? null;
+  const session = db.sessions[ctx.token];
+  if (!session || session.expiresAt <= Date.now()) return null;
+  if ((db.sandboxes[session.customerId] ?? Infinity) <= Date.now()) return null;
+  return db.customers.find((c) => c.id === session.customerId) ?? null;
+}
+
+/** A fresh access + refresh token pair, and the sandbox pushed back an hour. */
+function issueSession(customer: CustomerRow) {
+  const db = getDb();
+  const now = Date.now();
+  const accessToken = `mock_at_${nextId(customer.id)}`;
+  const refreshToken = `mock_rt_${nextId(customer.id)}`;
+  db.sessions[accessToken] = { customerId: customer.id, expiresAt: now + ACCESS_TTL };
+  db.refreshTokens[refreshToken] = customer.id;
+  db.sandboxes[customer.id] = now + SANDBOX_TTL;
+  saveDb();
+  return { accessToken, refreshToken, accessTokenExpiresAt: new Date(now + ACCESS_TTL).toISOString(), isNewCustomer: false, customer: customerView(customer) };
 }
 
 function requireCustomer(ctx: MockContext): CustomerRow {
@@ -48,7 +70,7 @@ function requireCustomer(ctx: MockContext): CustomerRow {
   return c;
 }
 
-const planView = (p: PlanRow) => ({ ...p, price: money(p.priceCents), isTrial: false, trialDays: null });
+const planView = (p: PlanRow) => ({ ...p, price: money(p.priceCents), isTrial: Boolean(p.trialDays), trialDays: p.trialDays ?? null });
 const planById = (id: string) => PLANS.find((p) => p.id === id);
 const addOnView = (a: (typeof ADD_ONS)[number]) => ({ ...a, price: money(a.priceCents) });
 const cardView = (c: CardRow) => ({ ...c });
@@ -71,6 +93,31 @@ const meter = (used: number, allowance: number | null, unit: string) => ({
   percentUsed: allowance ? Math.min(100, Math.round((used / allowance) * 1000) / 10) : null,
 });
 
+/** The phone on the line: the seeded one, or the newest upgrade once it has been delivered or picked up. */
+function lineDevice(c: CustomerRow) {
+  const delivered = c.orders.map(orderView).find((o) => o.type === 'UPGRADE' && (o.status === 'DELIVERED' || o.status === 'COMPLETED'));
+  const details = delivered?.details as { sku?: string; monthlyCents?: number } | undefined;
+  const current = details?.sku
+    ? { sku: details.sku, since: delivered!.updatedAt, financing: details.monthlyCents ? { monthlyCents: details.monthlyCents, monthsLeft: 24 } : null }
+    : c.line?.device;
+  if (!current) return null;
+  const found = findSku(current.sku);
+  if (!found) return null;
+  const color = found.device.colors.find((x) => x.id === found.colorId) ?? null;
+  const gb = found.storage.gb;
+  return {
+    sku: skuOf(found.device.id, found.colorId, gb),
+    device: deviceView(found.device),
+    color: color ? { ...color, legacyIds: [] } : null,
+    storageGb: gb,
+    storageLabel: gb >= 1024 ? `${gb / 1024} TB` : `${gb} GB`,
+    since: current.since,
+    financing: current.financing
+      ? { monthlyPayment: money(current.financing.monthlyCents), monthsLeft: current.financing.monthsLeft, remaining: money(current.financing.monthlyCents * current.financing.monthsLeft) }
+      : null,
+  };
+}
+
 function subscriptionView(c: CustomerRow) {
   const line = c.line!;
   const plan = planById(line.planId)!;
@@ -80,7 +127,9 @@ function subscriptionView(c: CustomerRow) {
   return {
     id: line.id,
     phoneNumber: line.phoneNumber,
-    status: c.status === 'SUSPENDED' ? 'SUSPENDED' : 'ACTIVE',
+    // Like the API's seed: a line on an account with a payment due is suspended until the balance is paid.
+    status: c.status === 'ACTIVE' ? 'ACTIVE' : 'SUSPENDED',
+    device: lineDevice(c),
     simType: 'ESIM',
     activatedAt: line.activatedAt,
     cycleStart: start.toISOString(),
@@ -179,6 +228,7 @@ function customerView(c: CustomerRow) {
     name: c.name,
     phone: c.phone,
     isDemo: true,
+    sandboxExpiresAt: getDb().sandboxes[c.id] ? new Date(getDb().sandboxes[c.id]!).toISOString() : null,
     createdAt: c.createdAt,
     paymentMethods: c.cards.map(cardView),
     orders: ({ first, after, type }: { first?: number; after?: string; type?: string }) =>
@@ -193,6 +243,7 @@ function customerView(c: CustomerRow) {
       status: c.status,
       autopay: c.autopay,
       balance: money(c.balanceCents),
+      appliedPromos: c.promos.map((p) => ({ code: p.code, label: p.label, appliedAt: p.appliedAt, credit: money(p.creditCents) })),
       subscriptions: c.line ? [subscriptionView(c)] : [],
       transactions: ({ first, after }: { first?: number; after?: string }) =>
         connection(
@@ -206,6 +257,21 @@ function customerView(c: CustomerRow) {
 
 const accountView = (c: CustomerRow) => customerView(c).account;
 
+function deviceView(d: (typeof DEVICES)[number]) {
+  const variants = d.colors.flatMap((color) =>
+    d.storage.map((s) => ({
+      sku: skuOf(d.id, color.id, s.gb),
+      colorId: color.id,
+      storageGb: s.gb,
+      storageLabel: s.gb >= 1024 ? `${s.gb / 1024} TB` : `${s.gb} GB`,
+      price: money(s.priceCents),
+      inStock: s.stock > 0,
+      stock: s.stock,
+    })),
+  );
+  return { ...d, colors: d.colors.map((c) => ({ ...c, legacyIds: [] })), fromPrice: money(Math.min(...d.storage.map((s) => s.priceCents))), variants };
+}
+
 /** graphql-js root resolvers (rootValue). Field functions receive (args, context). Unions resolve on __typename. */
 export const rootValue = {
   /* ------------------------------ queries */
@@ -215,30 +281,17 @@ export const rootValue = {
   },
   plans: () => PLANS.map(planView),
   addOns: () => ADD_ONS.map(addOnView),
-  devices: () =>
-    DEVICES.map((d) => {
-      const variants = d.colors.flatMap((color) =>
-        d.storage.map((s) => ({
-          sku: `${d.id}-${color.id}-${s.gb}`,
-          colorId: color.id,
-          storageGb: s.gb,
-          storageLabel: s.gb >= 1024 ? `${s.gb / 1024} TB` : `${s.gb} GB`,
-          price: money(s.priceCents),
-          inStock: s.stock > 0,
-          stock: s.stock,
-        })),
-      );
-      return { ...d, fromPrice: money(Math.min(...d.storage.map((s) => s.priceCents))), variants };
-    }),
+  devices: () => DEVICES.map(deviceView),
   stores: () => STORES,
   testCards: () => TEST_CARDS,
   tradeInModels: () => TRADE_IN_MODELS.map(({ id, name }) => ({ id, name })),
   demoUsers: () => getDb().customers.map((c) => ({ email: c.email, name: c.name, description: c.description })),
   upgradeEligibility: (_: unknown, ctx: MockContext) => {
     const c = requireCustomer(ctx);
-    if (!c.line) return { eligible: false, reason: 'You need an active line to upgrade.', subscriptionId: null, currentPlan: null, devicePaymentsLeft: money(0) };
-    if (c.status === 'PAYMENT_DUE') return { eligible: false, reason: 'Pay your balance first, then you can upgrade.', subscriptionId: c.line.id, currentPlan: planView(planById(c.line.planId)!), devicePaymentsLeft: money(0) };
-    return { eligible: true, reason: null, subscriptionId: c.line.id, currentPlan: planView(planById(c.line.planId)!), devicePaymentsLeft: money(0) };
+    if (!c.line) return { eligible: false, reason: 'You need an active Nimbus line to upgrade. Activate one first.', subscriptionId: null, currentPlan: null, devicePaymentsLeft: money(0) };
+    const left = lineDevice(c)?.financing?.remaining ?? money(0);
+    if (c.status === 'PAYMENT_DUE') return { eligible: false, reason: 'Pay your balance to unlock upgrades.', subscriptionId: c.line.id, currentPlan: planView(planById(c.line.planId)!), devicePaymentsLeft: money(0) };
+    return { eligible: true, reason: null, subscriptionId: c.line.id, currentPlan: planView(planById(c.line.planId)!), devicePaymentsLeft: left };
   },
   tradeInQuote: ({ input }: { input: { modelId: string; condition: 'GOOD' | 'CRACKED' | 'DEAD' } }, ctx: MockContext) => {
     requireCustomer(ctx);
@@ -293,22 +346,47 @@ export const rootValue = {
     const customer = db.customers.find((c) => c.email === normalized);
     if (!customer) return validation('This demo only knows the seeded customers. Pick one from the list.', 'email');
     delete db.codes[normalized];
-    const accessToken = `mock_at_${nextId(customer.id)}`;
-    db.sessions[accessToken] = customer.id;
-    saveDb();
-    return {
-      __typename: 'AuthPayload',
-      accessToken,
-      refreshToken: `mock_rt_${nextId(customer.id)}`,
-      accessTokenExpiresAt: new Date(Date.now() + 12 * 3600_000).toISOString(),
-      isNewCustomer: false,
-      customer: customerView(customer),
-    };
+    // An ended sandbox comes back as a fresh copy of the seed, like a new sign-in on the API.
+    if ((db.sandboxes[customer.id] ?? Infinity) <= Date.now()) resetDb(customer.id);
+    const fresh = db.customers.find((c) => c.id === customer.id)!;
+    return { __typename: 'AuthPayload', ...issueSession(fresh) };
   },
-  signOut: (_: unknown, ctx: MockContext) => {
-    if (ctx.token) delete getDb().sessions[ctx.token];
+  refreshSession: ({ refreshToken }: { refreshToken: string }) => {
+    const db = getDb();
+    const customerId = db.refreshTokens[refreshToken];
+    if (!customerId) throw unauthenticated('Your session has ended. Sign in again.');
+    delete db.refreshTokens[refreshToken];
+    if ((db.sandboxes[customerId] ?? Infinity) <= Date.now()) {
+      saveDb();
+      throw unauthenticated('This demo session has ended. Sign in again for a fresh copy.', 'DEMO_SESSION_EXPIRED');
+    }
+    const customer = db.customers.find((c) => c.id === customerId);
+    if (!customer) throw unauthenticated('Your session has ended. Sign in again.');
+    return issueSession(customer);
+  },
+  signOut: ({ refreshToken }: { refreshToken: string }, ctx: MockContext) => {
+    const db = getDb();
+    if (ctx.token) delete db.sessions[ctx.token];
+    delete db.refreshTokens[refreshToken];
     saveDb();
     return true;
+  },
+  applyAccountPromo: ({ code }: { code: string }, ctx: MockContext) => {
+    const c = requireCustomer(ctx);
+    const entered = code.trim().toUpperCase();
+    if (!entered) return validation('Enter a promo code.', 'code');
+    const promo = ACCOUNT_PROMOS[entered];
+    if (!promo) return { __typename: 'InvalidCodeError', code: 'INVALID_CODE', codeEntered: code, message: 'That code is not valid. Try CLOUD9, SKYHIGH or WELCOME10.' };
+    if (c.promos.some((p) => p.code === entered)) return { __typename: 'InvalidCodeError', code: 'INVALID_CODE', codeEntered: code, message: `You have already used ${entered} on this account.` };
+    const planCents = c.line ? (planById(c.line.planId)?.priceCents ?? 0) : 0;
+    const creditCents = promo.credit(planCents);
+    const appliedAt = new Date().toISOString();
+    c.promos.unshift({ code: entered, label: promo.label, creditCents, appliedAt });
+    c.balanceCents -= creditCents;
+    if (c.balanceCents <= 0 && c.status === 'PAYMENT_DUE') c.status = 'ACTIVE';
+    c.transactions.unshift({ id: nextId('txn'), kind: 'PROMO_CREDIT', description: `Promo ${entered}`, method: 'Account credit', amountCents: -creditCents, createdAt: appliedAt });
+    saveDb();
+    return { __typename: 'Account', ...accountView(c) };
   },
   resetDemoData: (_: unknown, ctx: MockContext) => {
     const c = requireCustomer(ctx);
@@ -440,7 +518,7 @@ export const rootValue = {
   ) => {
     const c = requireCustomer(ctx);
     if (!c.line) return notEligible('You need an active line to upgrade.');
-    if (c.status === 'PAYMENT_DUE') return notEligible('Pay your balance first, then you can upgrade.');
+    if (c.status === 'PAYMENT_DUE') return notEligible('Pay your balance to unlock upgrades.');
     const found = findSku(input.sku);
     if (!found) return validation('Unknown phone.', 'sku');
     if (found.storage.stock <= 0) return { __typename: 'OutOfStockError', code: 'OUT_OF_STOCK', message: `${found.device.name} ${found.storage.gb} GB is out of stock.`, sku: input.sku };
@@ -472,7 +550,7 @@ export const rootValue = {
       dueTodayCents: dueToday,
       monthlyCents: monthly,
       delivery: { method: input.delivery.method, address: input.delivery.address ?? undefined, storeId: input.delivery.storeId ?? undefined },
-      details: { sku: input.sku, financing: input.financing, tradeInQuoteId: input.tradeInQuoteId ?? null },
+      details: { sku: skuOf(found.device.id, found.colorId, found.storage.gb), financing: input.financing, monthlyCents: monthly, tradeInQuoteId: input.tradeInQuoteId ?? null },
     };
     c.orders.unshift(order);
     saveDb();
@@ -484,7 +562,7 @@ function findSku(sku: string) {
   for (const device of DEVICES) {
     for (const color of device.colors) {
       for (const storage of device.storage) {
-        if (`${device.id}-${color.id}-${storage.gb}` === sku) return { device, colorId: color.id, storage };
+        if (skuOf(device.id, color.id, storage.gb) === sku.toUpperCase()) return { device, colorId: color.id, storage };
       }
     }
   }

@@ -215,6 +215,8 @@
 .nui-ring--success .nui-ring__value { stroke: var(--nb-data-3); }
 .nui-ring--muted .nui-ring__value { stroke: var(--nb-data-4); }
 .nui-ring--low .nui-ring__value { stroke: var(--nb-warning); }
+.nui-ring--over .nui-ring__value { stroke: var(--nb-danger); }
+.nui-ring--over .nui-ring__center strong { color: var(--nb-danger); }
 .nui-ring__center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px; padding: 18%; }
 .nui-ring__center strong { font: 700 1.625rem/1 var(--nb-font-display); letter-spacing: -0.03em; }
 .nui-ring__center span { font: var(--nb-text-caption); color: var(--nb-muted); }
@@ -232,6 +234,7 @@
 .nui-meter--success .nui-meter__fill { background: var(--nb-data-3); }
 .nui-meter--muted .nui-meter__fill { background: var(--nb-data-4); }
 .nui-meter--low .nui-meter__fill { background: var(--nb-warning); }
+.nui-meter--over .nui-meter__fill { background: var(--nb-danger); }
 .nui-meter--unlimited .nui-meter__track { background: repeating-linear-gradient(90deg, var(--nb-raised) 0 6px, transparent 6px 9px); }
 
 /* -------------------------------------------------------------------- Rows */

@@ -9,10 +9,10 @@ const KEEP_FIELDS = {
   Query: ['me', 'plans', 'addOns', 'devices', 'upgradeEligibility', 'tradeInModels', 'tradeInQuote', 'financingQuote', 'order', 'stores', 'demoUsers', 'testCards'],
   Mutation: [
     'requestSignInCode', 'verifySignInCode', 'signOut', 'setAutopay', 'addFunds', 'addPaymentMethod', 'setDefaultPaymentMethod',
-    'removePaymentMethod', 'changePlan', 'purchaseAddOn', 'placeUpgradeOrder', 'resetDemoData',
+    'removePaymentMethod', 'changePlan', 'purchaseAddOn', 'placeUpgradeOrder', 'resetDemoData', 'refreshSession', 'applyAccountPromo',
   ],
-  Customer: ['account', 'createdAt', 'email', 'id', 'isDemo', 'name', 'orders', 'paymentMethods', 'phone'],
-  Subscription: ['activatedAt', 'addOns', 'cycleEnd', 'cycleStart', 'daysLeftInCycle', 'id', 'pendingPlan', 'phoneNumber', 'plan', 'simType', 'status', 'usage'],
+  Customer: ['account', 'createdAt', 'email', 'id', 'isDemo', 'name', 'orders', 'paymentMethods', 'phone', 'sandboxExpiresAt'],
+  Subscription: ['activatedAt', 'addOns', 'cycleEnd', 'cycleStart', 'daysLeftInCycle', 'device', 'id', 'pendingPlan', 'phoneNumber', 'plan', 'simType', 'status', 'usage'],
   Order: ['canCancel', 'delivery', 'details', 'discount', 'dueToday', 'events', 'id', 'isTerminal', 'lines', 'monthly', 'number', 'placedAt', 'status', 'tax', 'tracking', 'type', 'updatedAt'],
 };
 
@@ -27,7 +27,8 @@ const KEEP_TYPES = new Set([
   'OutOfStockError', 'ServiceUnavailableError', 'InvalidSignInCodeError', 'QuoteExpiredError', 'PaymentResult',
   'PaymentMethodResult', 'OrderResult', 'TradeInQuoteResult', 'VerifySignInResult', 'AddFundsInput', 'AddPaymentMethodInput',
   'TestCardInput', 'ChangePlanInput', 'PlanChangeTiming', 'PurchaseAddOnInput', 'PayWith', 'PlaceUpgradeOrderInput',
-  'UpgradeDeliveryInput', 'AddressInput', 'TradeInInput', 'FinancingInput',
+  'UpgradeDeliveryInput', 'AddressInput', 'TradeInInput', 'FinancingInput', 'AppliedPromo', 'AccountPromoResult', 'InvalidCodeError',
+  'LineDevice', 'DeviceFinancing',
 ]);
 
 const api = parse(readFileSync(new URL('../api-schema.graphql', import.meta.url), 'utf8'));

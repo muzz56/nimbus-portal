@@ -40,6 +40,10 @@ const topics = computed<HelpTopic[]>(() => {
   return [...HELP_TOPICS].sort((a, b) => (first.includes(b.id) ? 1 : 0) - (first.includes(a.id) ? 1 : 0));
 });
 const paymentDue = computed(() => profile.value?.account?.status === 'PAYMENT_DUE');
+// The contact number on the profile, or the Nimbus line's own number (demo customers on the API have no contact number).
+const callbackNumber = computed(
+  () => profile.value?.phone ?? profile.value?.account?.subscriptions.find((s) => s.status !== 'CANCELLED')?.phoneNumber ?? null,
+);
 
 const categories = computed(() => ['All', ...new Set(topics.value.map((t) => t.category))]);
 const filtered = computed(() => {
@@ -168,7 +172,7 @@ const ICON = { size: 18, 'stroke-width': 1.75, 'aria-hidden': 'true' } as const;
       </div>
     </div>
 
-    <ContactSheet :open="contactOpen" :phone="profile?.phone ?? null" :loading="loading" @close="contactOpen = false" />
+    <ContactSheet :open="contactOpen" :phone="callbackNumber" :loading="loading" @close="contactOpen = false" />
   </div>
 </template>
 

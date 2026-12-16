@@ -3,6 +3,10 @@
 export const typeDefs = /* GraphQL */ `
 type Account {
   accountNumber: String!
+  """
+  Promo codes applied to this account with applyAccountPromo, newest first.
+  """
+  appliedPromos: [AppliedPromo!]!
   autopay: Boolean!
   """Positive means money owed; negative means credit on the account."""
   balance: Money!
@@ -11,6 +15,8 @@ type Account {
   subscriptions: [Subscription!]!
   transactions(after: String, first: Int = 20): TransactionConnection!
 }
+
+union AccountPromoResult = Account | InvalidCodeError | ValidationError
 
 enum AccountStatus {
   ACTIVE
@@ -71,6 +77,14 @@ input AddressInput {
   zip: String!
 }
 
+type AppliedPromo {
+  appliedAt: DateTime!
+  code: String!
+  """Credit added to the balance."""
+  credit: Money!
+  label: String!
+}
+
 type AuthPayload {
   accessToken: String!
   """When the access token expires. Refresh before this."""
@@ -108,6 +122,10 @@ type Customer {
   orders(after: String, first: Int = 20, type: OrderType): OrderConnection!
   paymentMethods: [PaymentMethod!]!
   phone: String
+  """
+  Demo data only: when this account and everything in it is deleted. Each sign-in or refresh pushes it back. Null for real accounts.
+  """
+  sandboxExpiresAt: DateTime
 }
 
 """ISO-8601 timestamp, e.g. 2026-12-15T18:30:00.000Z"""
@@ -147,6 +165,10 @@ type Device {
 type DeviceColor {
   hex: String!
   id: ID!
+  """
+  Ids this finish had before the brand-safe rename (e.g. dusk for midnight). SKUs built from them still work.
+  """
+  legacyIds: [ID!]!
   name: String!
 }
 
@@ -154,6 +176,13 @@ enum DeviceCondition {
   CRACKED
   DEAD
   GOOD
+}
+
+type DeviceFinancing {
+  monthlyPayment: Money!
+  monthsLeft: Int!
+  """Still to pay: monthlyPayment x monthsLeft."""
+  remaining: Money!
 }
 
 """
@@ -192,6 +221,12 @@ type FinancingQuote {
   tradeInCredit: Money!
 }
 
+type InvalidCodeError implements UserError {
+  code: String!
+  codeEntered: String!
+  message: String!
+}
+
 type InvalidSignInCodeError implements UserError {
   attemptsLeft: Int!
   code: String!
@@ -200,6 +235,19 @@ type InvalidSignInCodeError implements UserError {
 
 """Arbitrary JSON value"""
 scalar JSON
+
+"""The phone on a line."""
+type LineDevice {
+  color: DeviceColor
+  device: Device!
+  """Null when the phone is paid off or was bought outright."""
+  financing: DeviceFinancing
+  """When it arrived. Null if unknown."""
+  since: DateTime
+  sku: ID!
+  storageGb: Int!
+  storageLabel: String!
+}
 
 type LineItem {
   amount: Money!
@@ -219,18 +267,47 @@ type Money {
 }
 
 type Mutation {
+  """
+  Charges a card and credits the balance. Clears a payment-due status once the balance is paid.
+  """
   addFunds(input: AddFundsInput!): PaymentResult!
+  """
+  Saves a card from a token, or tokenizes a test card through the payments service.
+  """
   addPaymentMethod(input: AddPaymentMethodInput!): PaymentMethodResult!
+  """
+  Applies a promo code to the account as balance credit, once per code: CLOUD9 ($9), SKYHIGH (20% of the plan), or a checkout code like WELCOME10.
+  """
+  applyAccountPromo(code: String!): AccountPromoResult!
+  """
+  Switches plan now (difference charged to the balance) or at the next cycle.
+  """
   changePlan(input: ChangePlanInput!): Subscription!
+  """
+  Reserves stock, charges what is due today and places a phone order for shipping or pickup.
+  """
   placeUpgradeOrder(input: PlaceUpgradeOrderInput!): OrderResult!
+  """
+  Buys an add-on for this cycle with the account balance or the default card.
+  """
   purchaseAddOn(input: PurchaseAddOnInput!): OrderResult!
+  """
+  Rotates the refresh token. Reusing an old refresh token revokes the whole session.
+  """
+  refreshSession(refreshToken: String!): AuthPayload!
+  """Deletes a saved card."""
   removePaymentMethod(id: ID!): Boolean!
   """Starts email sign-in. In demo mode the response includes the code."""
   requestSignInCode(email: String!): SignInCodeSent!
-  """Restores the signed-in customer's data to its seeded state."""
+  """
+  Restores the signed-in customer's data to its seeded state (a demo sandbox gets its fixture back).
+  """
   resetDemoData: Customer!
+  """Turns auto-pay on (requires a card) or off."""
   setAutopay(enabled: Boolean!, paymentMethodId: ID): Account!
+  """Makes a saved card the default."""
   setDefaultPaymentMethod(id: ID!): PaymentMethod!
+  """Revokes the session the refresh token belongs to."""
   signOut(refreshToken: String!): Boolean!
   """Verifies the code. Creates the customer on first sign-in."""
   verifySignInCode(code: String!, email: String!, name: String): VerifySignInResult!
@@ -406,20 +483,35 @@ input PurchaseAddOnInput {
 }
 
 type Query {
+  """Add-ons a line can buy for the current cycle."""
   addOns: [AddOn!]!
   """Demo mode only: seeded accounts you can sign in as."""
   demoUsers: [DemoUser!]!
+  """
+  Phone catalogue. Variant price and stock come from the inventory service in one batched call.
+  """
   devices(maker: String): [Device!]!
+  """
+  24-month 0% APR financing for a variant, after down payment and trade-in.
+  """
   financingQuote(input: FinancingInput!): FinancingQuote!
   """The signed-in customer, or null."""
   me: Customer
+  """
+  One of your orders. Syncs status from the downstream services. Null for anyone else's order.
+  """
   order(id: ID!): Order
+  """Monthly plans and the free trial, in display order."""
   plans: [Plan!]!
+  """Stores for in-store pickup."""
   stores: [Store!]!
   """Test card numbers accepted by the mock payments service."""
   testCards: [CardOption!]!
+  """Phones accepted for trade-in."""
   tradeInModels: [TradeInModel!]!
+  """A signed trade-in quote, valid for 30 minutes."""
   tradeInQuote(input: TradeInInput!): TradeInQuoteResult!
+  """Whether you can upgrade your phone now, and why not."""
   upgradeEligibility: UpgradeEligibility!
 }
 
@@ -463,6 +555,10 @@ type Subscription {
   cycleEnd: DateTime!
   cycleStart: DateTime!
   daysLeftInCycle: Int!
+  """
+  The phone on this line, if Nimbus knows it (bought with an activation or an upgrade, or seeded).
+  """
+  device: LineDevice
   id: ID!
   pendingPlan: Plan
   phoneNumber: String

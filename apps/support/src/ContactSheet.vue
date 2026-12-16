@@ -14,7 +14,7 @@ const formatPhone = (raw: string) => {
   const d = raw.replace(/\D/g, '');
   return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : raw;
 };
-// Prefilled from the customer's profile (the shared Apollo cache), still editable.
+// Prefilled from the profile or the line (the shared Apollo cache), still editable.
 watch(
   () => props.phone,
   (p) => {

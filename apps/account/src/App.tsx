@@ -69,6 +69,29 @@ export const ACCOUNT_QUERY = gql`
               name
             }
           }
+          device {
+            sku
+            device {
+              id
+              name
+            }
+            color {
+              id
+              name
+              hex
+            }
+            storageLabel
+            since
+            financing {
+              monthlyPayment {
+                cents
+              }
+              monthsLeft
+              remaining {
+                cents
+              }
+            }
+          }
         }
       }
     }
@@ -88,6 +111,15 @@ interface Subscription {
   pendingPlan: { id: string; name: string } | null;
   usage: Usage;
   addOns: { id: string; expiresAt: string; addOn: { id: string; name: string } }[];
+  device: LineDevice | null;
+}
+interface LineDevice {
+  sku: string;
+  device: { id: string; name: string };
+  color: { id: string; name: string; hex: string } | null;
+  storageLabel: string;
+  since: string | null;
+  financing: { monthlyPayment: { cents: number }; monthsLeft: number; remaining: { cents: number } } | null;
 }
 interface AccountData {
   me: {
@@ -205,6 +237,7 @@ function AccountView(props: ReactRemoteProps) {
   const { data: dataMeter } = line.usage;
   const dataLeft = dataMeter.allowance === null ? null : Math.max(0, dataMeter.allowance - dataMeter.used);
   const resets = formatRelative(line.cycleEnd);
+  const suspended = line.status === 'SUSPENDED';
 
   if (summary) {
     return (
@@ -224,7 +257,19 @@ function AccountView(props: ReactRemoteProps) {
           </p>
         )}
         <UsageBlock usage={line.usage} ringSize={144} showHotspot />
-        {dataLeft !== null && dataLeft < 5 && (
+        {suspended ? (
+          <div className="acc-low">
+            <Notice
+              tone="bad"
+              title="Line suspended"
+              action={
+                <Button size="sm" variant="secondary" onClick={() => props.navigate('/payments')}>
+                  Pay now
+                </Button>
+              }
+            />
+          </div>
+        ) : dataLeft !== null && dataLeft < 5 && (
           <div className="acc-low">
             <Notice
               tone="warn"
@@ -248,6 +293,20 @@ function AccountView(props: ReactRemoteProps) {
       {flash && (
         <Notice tone="ok" title={flash}>
           Sent by the Shop remote over the event bus.
+        </Notice>
+      )}
+
+      {suspended && (
+        <Notice
+          tone="bad"
+          title="Your line is suspended"
+          action={
+            <Button size="sm" onClick={() => props.navigate('/payments')}>
+              Pay balance
+            </Button>
+          }
+        >
+          Calls, texts and data are paused until the balance on the account is paid. Paying it turns the line back on straight away.
         </Notice>
       )}
 
@@ -310,6 +369,7 @@ function AccountView(props: ReactRemoteProps) {
             <Row label="Add-ons">{line.addOns.length ? line.addOns.map((a) => a.addOn.name).join(', ') : 'None'}</Row>
           </Rows>
         </Card>
+        <PhoneCard device={line.device} onUpgrade={() => props.navigate('/shop?tab=upgrade')} />
         <Card title="Profile" flush>
           <Rows label="Profile">
             <Row label="Name">{me.name}</Row>
@@ -326,6 +386,47 @@ function AccountView(props: ReactRemoteProps) {
 }
 
 const fmtNum = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+const dollars = (cents: number) => (cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`);
+
+/** The phone on the line, from Subscription.device, with what is left to pay on it. */
+function PhoneCard({ device, onUpgrade }: { device: LineDevice | null; onUpgrade(): void }) {
+  return (
+    <Card
+      title="Phone"
+      flush
+      action={
+        <Button variant="tertiary" size="sm" icon={<ArrowRight {...ICON} />} onClick={onUpgrade}>
+          Upgrade
+        </Button>
+      }
+    >
+      {device ? (
+        <Rows label="Phone on this line">
+          <Row label="Model">
+            <span className="acc-phone">
+              {device.color && <span className="acc-swatch" style={{ background: device.color.hex }} aria-hidden="true" />}
+              {device.device.name}
+            </span>
+          </Row>
+          <Row label="Finish and storage">{[device.color?.name, device.storageLabel].filter(Boolean).join(' · ')}</Row>
+          <Row label="Payments" hint={device.financing ? `${dollars(device.financing.remaining.cents)} to go` : undefined}>
+            {device.financing ? (
+              <span className="tnum">
+                {dollars(device.financing.monthlyPayment.cents)}/mo · {device.financing.monthsLeft} left
+              </span>
+            ) : (
+              'Paid off'
+            )}
+          </Row>
+          {device.since && <Row label="On this line since">{formatDate(device.since)}</Row>}
+        </Rows>
+      ) : (
+        <p className="acc-phone-empty muted small">We don’t know which phone is on this line. Phones bought from Nimbus show up here.</p>
+      )}
+    </Card>
+  );
+}
 
 /** A signed-in customer with no line yet (Jo in the demo data). */
 function NoLine(props: ReactRemoteProps & { summary: boolean; name: string }) {

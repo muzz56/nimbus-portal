@@ -7,6 +7,34 @@ import { useState, type FormEvent } from 'react';
 import { formatCardNumber, tokenizeTestCard, type CardErrors, type CardInput } from './tokenizer';
 import './payments.css';
 
+const APPLY_PROMO = gql`
+  mutation ApplyAccountPromo($code: String!) {
+    applyAccountPromo(code: $code) {
+      __typename
+      ... on Account {
+        id
+        balance {
+          cents
+        }
+        appliedPromos {
+          code
+          label
+          appliedAt
+          credit {
+            cents
+          }
+        }
+      }
+      ... on InvalidCodeError {
+        message
+      }
+      ... on ValidationError {
+        message
+      }
+    }
+  }
+`;
+
 const PAYMENTS_QUERY = gql`
   query PaymentsOverview {
     me {
@@ -26,6 +54,14 @@ const PAYMENTS_QUERY = gql`
         autopay
         balance {
           cents
+        }
+        appliedPromos {
+          code
+          label
+          appliedAt
+          credit {
+            cents
+          }
         }
         subscriptions {
           id
@@ -174,6 +210,7 @@ interface Overview {
       status: 'ACTIVE' | 'PAYMENT_DUE' | 'SUSPENDED';
       autopay: boolean;
       balance: { cents: number };
+      appliedPromos: AppliedPromo[];
       subscriptions: { id: string; status: string; cycleEnd: string; plan: PlanRef; pendingPlan: PlanRef | null }[];
     } | null;
   } | null;
@@ -193,6 +230,12 @@ interface HistoryData {
   } | null;
 }
 type UnionResult = { __typename: string; message?: string };
+interface AppliedPromo {
+  code: string;
+  label: string;
+  appliedAt: string;
+  credit: { cents: number };
+}
 
 const PAGE_SIZE = 5;
 const BRAND: Record<Brand, string> = { VISA: 'Visa', MASTERCARD: 'Mastercard', AMEX: 'Amex', DISCOVER: 'Discover' };
@@ -422,6 +465,62 @@ const KIND: Record<string, string> = {
   REFUND: 'Refund',
   TOP_UP: 'Payment',
 };
+
+/** Account promo codes (applyAccountPromo): balance credit, once per code. */
+function PromoCard({ promos, props }: { promos: AppliedPromo[]; props: ReactRemoteProps }) {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [apply, { loading }] = useMutation<{ applyAccountPromo: UnionResult & { appliedPromos?: AppliedPromo[] } }>(APPLY_PROMO, {
+    refetchQueries: ['PaymentsOverview', 'PaymentHistory', 'ShellBadges'],
+  });
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    try {
+      const res = await apply({ variables: { code: code.trim() } });
+      const result = res.data?.applyAccountPromo;
+      if (!result) return;
+      if (result.__typename !== 'Account') return setError(result.message ?? 'That code didn’t work.');
+      const added = result.appliedPromos?.[0];
+      setCode('');
+      props.bus.emit('toast', { message: added ? `${added.code} applied: ${formatMoney(added.credit.cents)} credit.` : 'Promo applied.', tone: 'success' });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'That code didn’t work.');
+    }
+  };
+  return (
+    <Card title="Promo code" description="Credit goes on your balance and comes off your next bill.">
+      <form className="pay-promo" onSubmit={submit} noValidate>
+        <Field
+          label="Code"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          error={error ?? undefined}
+          hint="Try CLOUD9 or SKYHIGH."
+        />
+        <Button type="submit" variant="secondary" loading={loading} disabled={!code.trim()}>
+          Apply
+        </Button>
+      </form>
+      {promos.length > 0 && (
+        <ul className="pay-promos" aria-label="Applied promo codes">
+          {promos.map((p) => (
+            <li key={p.code}>
+              <span className="pay-promos__text">
+                <strong>{p.code}</strong>
+                <span className="pay-muted">{p.label}</span>
+              </span>
+              <span className="pay-credit tnum">+{formatMoney(p.credit.cents)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
 
 function History() {
   // Cursor pagination: remember the `after` cursor that opened each page so Previous works without offsets.
@@ -679,7 +778,8 @@ function PaymentsView(props: ReactRemoteProps) {
       <div className="pay-bottom">
         <History />
 
-        <Card title="Auto-pay and cards" className="pay-side">
+        <div className="pay-side">
+        <Card title="Auto-pay and cards">
           <div className="pay-stack">
             <Switch
               checked={account.autopay}
@@ -716,6 +816,8 @@ function PaymentsView(props: ReactRemoteProps) {
             </Button>
           </div>
         </Card>
+        <PromoCard promos={account.appliedPromos} props={props} />
+        </div>
       </div>
 
       {payDialog}

@@ -23,7 +23,16 @@
 .pay-balance__cta { margin-top: auto; padding-top: var(--nb-space-6); }
 
 .pay-bottom { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--nb-space-5); align-items: start; }
-.pay-side { position: sticky; top: var(--nb-space-5); }
+.pay-side { position: sticky; top: var(--nb-space-5); display: grid; gap: var(--nb-space-5); }
+
+/* promo codes */
+.pay-promo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--nb-space-2); }
+.pay-promo > .nui-btn { margin-top: 26px; }
+.pay-promos { list-style: none; margin: var(--nb-space-4) 0 0; padding: 0; display: grid; border-top: 1px solid var(--nb-line); }
+.pay-promos li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--nb-line); }
+.pay-promos li:last-child { border-bottom: 0; padding-bottom: 0; }
+.pay-promos__text { display: grid; gap: 2px; min-width: 0; }
+.pay-promos__text strong { font: var(--nb-text-ui); font-weight: 600; letter-spacing: 0.02em; }
 
 .pay-actions { display: flex; justify-content: flex-end; gap: var(--nb-space-2); flex-wrap: wrap; }
 .pay-form { display: grid; gap: var(--nb-space-4); }

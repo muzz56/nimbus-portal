@@ -4,6 +4,7 @@ import { Kbd, NimbusLockup, NimbusMark } from '@nimbus/ui';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { registry } from '../federation/registry';
+import { DataSourceBadge } from '../data/DataSourceBadge';
 import { DemoControls } from '../devtools/DemoControls';
 import { useInspector } from '../inspector/Inspector';
 import { useShell } from '../ShellContext';
@@ -29,8 +30,17 @@ interface BadgesData {
 }
 
 function useNavBadges() {
-  const { bus } = useShell();
+  const { bus, client, refreshSession } = useShell();
   const { data } = useQuery<BadgesData>(SHELL_BADGES);
+  // Signed in here but the API doesn't know us (a revoked token or an ended demo sandbox): refresh, which either
+  // renews the session or signs out with the reason.
+  const viewerGone = data !== undefined && data.me === null;
+  useEffect(() => {
+    if (!viewerGone) return;
+    void refreshSession().then((token) => {
+      if (token) void client.refetchQueries({ include: 'active' });
+    });
+  }, [viewerGone, refreshSession, client]);
   const [cart, setCart] = useState(0);
   const [paidBalance, setPaidBalance] = useState<number | null>(null);
   useEffect(() => {
@@ -155,7 +165,10 @@ export function Layout() {
           ))}
         </nav>
         <div className="sidebar__tools">
-          <p className="sidebar__heading">Demo</p>
+          <div className="sidebar__heading-row">
+            <p className="sidebar__heading">Demo</p>
+            <DataSourceBadge />
+          </div>
           {inspectButton(false)}
           {controlsButton(false)}
         </div>
@@ -177,6 +190,7 @@ export function Layout() {
           <NimbusMark size={24} />
           <span>My Account</span>
         </NavLink>
+        <DataSourceBadge compact className="topbar__source" />
         <div className="topbar__actions">
           {inspectButton(true)}
           {controlsButton(true)}

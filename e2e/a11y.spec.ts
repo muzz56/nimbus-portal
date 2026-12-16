@@ -7,7 +7,7 @@ const scan = (page: Page) => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2
 for (const theme of ['dark', 'light'] as const) {
   test(`no WCAG A/AA violations on any route (${theme})`, async ({ page }) => {
     await page.addInitScript((t) => localStorage.setItem('nimbus.theme', t), theme);
-    await page.goto('/signin');
+    await page.goto('/signin?mock');
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
     expect((await scan(page)).violations).toEqual([]);
 

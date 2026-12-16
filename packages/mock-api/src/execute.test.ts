@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { resetDb } from './db';
+import { expireDemoSandbox, resetDb } from './db';
 import { executeMock } from './execute';
 import { signInAsDemo } from './index';
 
@@ -56,5 +56,49 @@ describe('mock Nimbus API', () => {
     expect(order.data).toEqual({ purchaseAddOn: { __typename: 'Order', type: 'ADD_ON', status: 'COMPLETED' } });
     const res = await run(accessToken, '{ me { account { subscriptions { usage { data { allowance } } } } } }');
     expect(res.data).toMatchObject({ me: { account: { subscriptions: [{ usage: { data: { allowance: 60 } } }] } } });
+  });
+
+  it('rotates the refresh token on every refresh', async () => {
+    const { refreshToken } = await signInAsDemo();
+    const q = 'mutation($r:String!){ refreshSession(refreshToken:$r){ accessToken refreshToken customer { sandboxExpiresAt } } }';
+    const first = await executeMock({ query: q, variables: { r: refreshToken } });
+    const next = (first.data as { refreshSession: { accessToken: string; refreshToken: string; customer: { sandboxExpiresAt: string } } }).refreshSession;
+    expect(next.refreshToken).not.toBe(refreshToken);
+    expect(Date.parse(next.customer.sandboxExpiresAt)).toBeGreaterThan(Date.now() + 59 * 60_000);
+    expect((await run(next.accessToken, '{ me { name } }')).data).toEqual({ me: { name: 'Alex Moreno' } });
+    const reused = await executeMock({ query: q, variables: { r: refreshToken } });
+    expect(reused.errors?.[0]?.extensions).toMatchObject({ code: 'UNAUTHENTICATED' });
+  });
+
+  it('fails the refresh with DEMO_SESSION_EXPIRED once the sandbox ends, and a new sign-in gets a fresh copy', async () => {
+    const { accessToken, refreshToken } = await signInAsDemo();
+    await run(accessToken, 'mutation { applyAccountPromo(code: "CLOUD9") { __typename } }');
+    expireDemoSandbox('cus_alex');
+    expect((await run(accessToken, '{ me { id } }')).data).toEqual({ me: null });
+    const res = await executeMock({ query: 'mutation($r:String!){ refreshSession(refreshToken:$r){ accessToken } }', variables: { r: refreshToken } });
+    expect(res.errors?.[0]?.extensions).toEqual({ code: 'UNAUTHENTICATED', reason: 'DEMO_SESSION_EXPIRED' });
+    const again = await signInAsDemo();
+    expect((await run(again.accessToken, '{ me { account { balance { cents } appliedPromos { code } } } }')).data).toEqual({
+      me: { account: { balance: { cents: -1250 }, appliedPromos: [] } },
+    });
+  });
+
+  it('applies an account promo once, as balance credit', async () => {
+    const { accessToken } = await signInAsDemo();
+    const q = 'mutation($c:String!){ applyAccountPromo(code:$c){ __typename ... on Account { balance { cents } appliedPromos { code label credit { cents } } } ... on UserError { message } } }';
+    expect((await run(accessToken, q, { c: 'skyhigh' })).data).toEqual({
+      applyAccountPromo: { __typename: 'Account', balance: { cents: -1950 }, appliedPromos: [{ code: 'SKYHIGH', label: '20% of your plan back as account credit', credit: { cents: 700 } }] },
+    });
+    expect((await run(accessToken, q, { c: 'SKYHIGH' })).data).toEqual({ applyAccountPromo: { __typename: 'InvalidCodeError', message: 'You have already used SKYHIGH on this account.' } });
+    expect((await run(accessToken, q, { c: 'NOPE' })).data).toMatchObject({ applyAccountPromo: { __typename: 'InvalidCodeError' } });
+  });
+
+  it('reports the phone on the line and what is left to pay on it', async () => {
+    const { accessToken } = await signInAsDemo();
+    const res = await run(accessToken, '{ me { account { subscriptions { device { sku device { name } color { name } storageLabel financing { monthsLeft remaining { cents } } } } } } upgradeEligibility { devicePaymentsLeft { cents } } }');
+    expect(res.data).toEqual({
+      me: { account: { subscriptions: [{ device: { sku: 'LUMIO-ONE-MIDNIGHT-128', device: { name: 'Lumio One' }, color: { name: 'Midnight' }, storageLabel: '128 GB', financing: { monthsLeft: 22, remaining: { cents: 45760 } } } }] } },
+      upgradeEligibility: { devicePaymentsLeft: { cents: 45760 } },
+    });
   });
 });

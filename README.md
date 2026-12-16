@@ -80,7 +80,7 @@ flowchart LR
   Shell -- "1. which remotes, where" --> Manifest
   Shell -- "2. registerRemotes + loadRemote" --> MF
   Shell -- "Apollo Client (one cache)" --> API
-  Shell -. "PUBLIC_API_MODE=mock" .-> Mock
+  Shell -. "?mock, or /api/health fails" .-> Mock
 ```
 
 Each box under **Remotes** is its own Vercel project with its own URL. The shell knows them only through `remotes.manifest.json`.
@@ -102,7 +102,9 @@ Each box under **Remotes** is its own Vercel project with its own URL. The shell
 
 - **Micro-frontend inspector**: press **Alt + Shift + I**, click **Inspect**, or add `?inspect` to the URL. It outlines each remote and shows its name, team, live version, accepted range, load time and status. It also lists the shared singletons and a live log of bus events.
 - **Simulate remote outage**: open **Demo** and switch off any remote, or add `?outage=payments`. The shell re-registers that remote against a URL that doesn't exist, so the outage is a real network failure. **End simulated outage** recovers without a reload.
-- **Demo customers**: on the sign-in screen, Alex (healthy account), Sam (payment due, card that declines) and Jo (no line yet) each exercise different paths.
+- **Demo customers**: on the sign-in screen, Alex (healthy account), Sam (payment due, suspended line, card that declines) and Jo (no line yet) each exercise different paths.
+- **Live data / Offline demo**: a badge in the sidebar, the phone top bar and the sign-in screen says which backend the tab is on. Click it for why, and to switch.
+- **End my demo session** (offline demo only, under **Demo**): expires the sandbox the way the live API does after an hour, so you can see the sign-in screen explain it.
 
 ## Why micro-frontends here, and what they cost
 
@@ -137,8 +139,10 @@ For a site this size built by one person, a monolith would be simpler. The point
 
 The portal speaks the **Nimbus API** GraphQL schema: `me → account → subscriptions`, a `Money` type, cursor connections, union results with typed errors, and email-code sign-in. Every operation lives next to the component that uses it.
 
-- **`PUBLIC_API_MODE=mock`** (default). [MSW](https://mswjs.io) intercepts `/mock-api/graphql` in the browser and executes a mock built from the **same schema**. It has seeded demo customers, persists state in `localStorage`, and moves orders along on timers. If a service worker can't register (some embedded browsers block it), the shell falls back to an in-process Apollo link that runs the same mock.
-- **`PUBLIC_API_MODE=live`** with `PUBLIC_API_URL=https://<api>/api/graphql`. The same queries go to the deployed nimbus-api.
+- **Live by default.** The shell talks to the deployed nimbus-api (`https://nimbus-api-omega.vercel.app/api/graphql`, or `PUBLIC_API_URL`). Each demo sign-in gets its own private sandbox copy of that customer, so visitors never see each other's changes.
+- **Offline demo as the fallback.** Before the first render the shell calls `<api>/api/health` (4 s timeout). If it fails, or the URL has `?mock`, the tab runs on the mock instead and the badge says **Offline demo**. `?mock` sticks for the tab's session; `?live` goes back. `PUBLIC_API_MODE=mock` builds a shell that never tries the API.
+- **The mock.** [MSW](https://mswjs.io) intercepts `/mock-api/graphql` in the browser and executes a mock built from the **same schema**, with the same demo customers, catalog, promo codes and error messages as the live API. It persists state in `localStorage` and moves orders along on timers. If a service worker can't register (some embedded browsers block it), the shell falls back to an in-process Apollo link that runs the same mock. `NIMBUS_LIVE=1 pnpm --filter @nimbus/mock-api exec vitest run src/live.test.ts --silent=false` runs every portal query against both and lists the differences.
+- **Sessions.** Access tokens last 15 minutes and refresh tokens rotate on every use. The live API answers an expired token on a query with `me: null` rather than an error, so the shell refreshes a minute before expiry (one refresh at a time, shared by every remote) and also retries once after `UNAUTHENTICATED`. When the refresh fails with `DEMO_SESSION_EXPIRED` (the sandbox is deleted an hour after last use), the shell signs out and the sign-in screen says the demo session ended; any other failure says the session expired. Either way you land back where you were after signing in.
 - **Contract test.** `packages/mock-api/src/contract.test.ts` finds every `gql` operation in `apps/*/src` and validates it against both the vendored API schema (`api-schema.graphql`) and the mock's schema. If the API renames a field, this fails before anything ships. Run `pnpm --filter @nimbus/mock-api sync-schema` to pull the latest schema from a local nimbus-api checkout.
 - **Cards are tokenized before they reach the API.** Payments accepts only published test numbers (for example 4242 4242 4242 4242, or 4000 0000 0000 0002 to see a decline).
   - In live mode the card goes straight to the API's public tokenization endpoint, the same pattern a processor's client SDK uses.
@@ -164,6 +168,15 @@ pnpm --filter @nimbus/account build
 ```
 
 On Vercel it works the same way. Push a change under `apps/account` only. `turbo-ignore` skips the builds of the other four projects, and the Account project redeploys. The shell's `remotes.manifest.json` still points at the same Account URL, and that URL now serves the new `mf-manifest.json`.
+
+### What the API doesn't have yet
+
+Nothing blocks the portal. Small gaps, handled on this side rather than by changing nimbus-api:
+
+- **`me.phone` is null for every demo customer.** Support's callback form falls back to the number of the customer's first line.
+- **No way to end a demo sandbox on demand.** The `DEMO_SESSION_EXPIRED` path can only be seen live after an hour, so the offline demo has an **End my demo session** control, and the e2e tests use it.
+- **An expired access token on a query returns `me: null`, not `UNAUTHENTICATED`.** The shell refreshes before expiry, and if a query still comes back with `me: null` while signed in, it refreshes and refetches.
+- **`InvalidCodeError` has no machine-readable reason**, so "already used" and "not a valid code" can only be told apart by message. The portal shows the API's message as is.
 
 ## Run it locally
 
@@ -191,7 +204,7 @@ Each remote also runs **standalone** on its own port, with a small harness that 
 | `pnpm test` | Unit tests: event bus, manifest loader, card tokenizer, mock API, schema contract |
 | `pnpm typecheck` | TypeScript and `vue-tsc` across every package |
 | `pnpm build` | Production build of all five apps |
-| `pnpm e2e` | Playwright against `pnpm preview` (desktop 1440 and mobile 375). Covers remotes loading, outage fallback and recovery, a cross-remote event, a payment with a declined card then a new tokenized card, a plan change, the full upgrade flow, empty states, the inspector, and an axe WCAG 2.2 AA scan of every route in dark and light themes. Set `PW_CHANNEL=chrome` to use an installed Chrome. |
+| `pnpm e2e` | Playwright against `pnpm preview` (desktop 1440 and mobile 375), on the offline demo so it never writes to the live API. Covers live-or-offline picking (health check down, `?mock`), an ended demo session, remotes loading, outage fallback and recovery, a cross-remote event, a payment with a declined card then a new tokenized card, a plan change, a promo code, the phone on the line, the full upgrade flow, empty states, the inspector, and an axe WCAG 2.2 AA scan of every route in dark and light themes. Set `PW_CHANNEL=chrome` to use an installed Chrome. |
 | `node scripts/screenshots.mjs <name> <path> [--inspect] [--mobile] [--light] [--outage=<remote>]` | Regenerates the images in `docs/` |
 
 ## Deploy to Vercel
@@ -234,8 +247,8 @@ Follow the same steps with **Root Directory** `apps/shell` and project name `nim
 | `REMOTE_PAYMENTS_URL` | `https://nimbus-portal-payments.vercel.app` |
 | `REMOTE_SHOP_URL` | `https://nimbus-portal-shop.vercel.app` |
 | `REMOTE_SUPPORT_URL` | `https://nimbus-portal-support.vercel.app` |
-| `PUBLIC_API_MODE` | `mock` for now; `live` once nimbus-api is deployed |
-| `PUBLIC_API_URL` | Only with `live`: `https://<nimbus-api>/api/graphql`. The API must allow the shell's origin through its `CORS_ORIGINS` variable. |
+| `PUBLIC_API_MODE` | `live` (the default; `mock` builds a shell that only runs the offline demo) |
+| `PUBLIC_API_URL` | `https://nimbus-api-omega.vercel.app/api/graphql`. The API must allow the shell's origin through its `CORS_ORIGINS` variable. |
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1` |
 
 At build time the shell writes `remotes.manifest.json` from the `REMOTE_*_URL` variables. Changing a remote's **URL** therefore needs a shell redeploy (**Deployments → ⋯ → Redeploy**). Changing a remote's **code or version** never does.

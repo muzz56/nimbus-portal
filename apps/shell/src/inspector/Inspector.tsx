@@ -148,7 +148,7 @@ function InspectorPanel({ onClose }: { onClose(): void }) {
           <li>react {reactVersion}</li>
           <li>@nimbus/ui {UI_VERSION}</li>
           <li>@nimbus/events · {bus.listenerCount()} listeners</li>
-          <li>API: {config.apiMode === 'live' ? 'live' : runtime.mockTransport === 'msw' ? 'MSW mock' : 'in-process mock'}</li>
+          <li>API: {runtime.source.mode === 'live' ? `live (${new URL(runtime.source.apiUrl).host})` : runtime.mockTransport === 'msw' ? 'MSW mock' : 'in-process mock'}</li>
         </ul>
       </section>
 

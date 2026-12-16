@@ -141,7 +141,7 @@ kbd:not(.nui-kbd) { font: 500 0.8em var(--nb-font-mono); padding: 1px 6px; borde
     background: var(--nb-bg);
     border-bottom: 1px solid var(--nb-line);
   }
-  .brand--compact { align-items: center; gap: 8px; padding: 6px 4px; font: 600 var(--nb-size-ui)/1.4 var(--nb-font-display); }
+  .brand--compact { flex: none; align-items: center; gap: 8px; padding: 6px 4px; white-space: nowrap; font: 600 var(--nb-size-ui)/1.4 var(--nb-font-display); }
   .topbar__actions { margin-left: auto; display: flex; align-items: center; gap: 2px; }
   .icon-action { width: 44px; height: 44px; }
   .main { padding: var(--nb-space-6) var(--nb-space-5) var(--nb-space-8); }
@@ -318,6 +318,52 @@ html[data-theme='light'] .toast--info svg { color: #8cc4ff; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 @media (max-width: 1023px) { .toasts { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(var(--nb-tabbar) + 12px + env(safe-area-inset-bottom)); } }
 
+/* ------------------------------------------------------------ data source */
+/* "Live data" / "Offline demo": a quiet status pill, not a banner. The dot carries the state; the label says it. */
+.source-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--nb-line);
+  border-radius: 999px;
+  background: var(--nb-surface);
+  color: var(--nb-muted);
+  font: 600 var(--nb-size-caption)/1 var(--nb-font-text);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--nb-dur-fast) var(--nb-ease-out), color var(--nb-dur-fast) var(--nb-ease-out), border-color var(--nb-dur-fast) var(--nb-ease-out);
+}
+.source-badge:hover { background: var(--nb-raised); color: var(--nb-ink); border-color: var(--nb-line-strong); }
+.source-badge__dot { position: relative; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.source-badge--live .source-badge__dot { color: var(--nb-success); box-shadow: 0 0 0 3px var(--nb-success-soft); }
+.source-badge--live .source-badge__dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  animation: source-pulse 2.4s var(--nb-ease-out) infinite;
+}
+.source-badge--offline .source-badge__dot { color: var(--nb-warning); box-shadow: 0 0 0 3px var(--nb-warning-soft); }
+.source-badge--compact { height: 28px; padding: 0 10px 0 9px; }
+@keyframes source-pulse { 0% { transform: scale(1); opacity: 0.55; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
+.sidebar__heading-row { display: flex; align-items: center; justify-content: space-between; gap: var(--nb-space-2); margin: 0 0 6px; padding: 0 var(--nb-space-2) 0 0; }
+.sidebar__heading-row .sidebar__heading { margin: 0; }
+.signin__brand .source-badge { margin-left: auto; color: var(--nb-muted); font-size: var(--nb-size-caption); }
+.topbar__source { margin-left: var(--nb-space-1); }
+.source-facts { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; color: var(--nb-muted); font: var(--nb-text-small); }
+/* Narrow phones: the compact badge shrinks to its dot (the button keeps its aria-label). */
+@media (max-width: 380px) {
+  .topbar__source { width: 28px; padding: 0; justify-content: center; }
+  .topbar__source .source-badge__text { display: none; }
+}
+/* The smallest phones keep the mark; the link's aria-label still names it. */
+@media (max-width: 340px) { .brand--compact span { display: none; } }
+
 /* ---------------------------------------------------------------- sign in */
 .signin { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .signin__panel { display: grid; align-content: center; justify-items: center; padding: var(--nb-space-8) var(--nb-space-5); }
@@ -370,6 +416,7 @@ html[data-theme='light'] .toast--info svg { color: #8cc4ff; }
 .fatal { max-width: 520px; margin: 20vh auto; padding: 16px; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
+  .source-badge--live .source-badge__dot::after { animation: none; }
   .toast, .inspector { animation: none; }
   .sidenav__link, .side-action, .icon-action, .signin__person, .signin__person > svg { transition: none; }
 }

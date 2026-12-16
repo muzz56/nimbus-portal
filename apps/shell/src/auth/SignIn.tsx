@@ -3,7 +3,8 @@ import { useMutation, useQuery } from '@apollo/client/react';
 import { Button, Field, NimbusLockup, NimbusMark, Notice } from '@nimbus/ui';
 import { Check, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { Session } from './session';
+import { DataSourceBadge } from '../data/DataSourceBadge';
+import type { Session, SignedOutReason } from './session';
 
 const DEMO_USERS = gql`
   query DemoUsers {
@@ -57,7 +58,15 @@ type VerifyResult =
   | { __typename: 'ValidationError'; message: string };
 
 /** Passwordless sign-in, the same two steps as the Nimbus API: email → 6-digit code. Demo mode returns the code. */
-export function SignIn({ onSignedIn }: { onSignedIn(session: Session): void }) {
+const SIGNED_OUT_COPY: Record<SignedOutReason, { title: string; body: string }> = {
+  'demo-expired': {
+    title: 'Your demo session ended',
+    body: 'Demo accounts reset an hour after you last use them. Sign in again for a fresh copy.',
+  },
+  expired: { title: 'You’ve been signed out', body: 'Your session expired. Sign in again to pick up where you left off.' },
+};
+
+export function SignIn({ onSignedIn, signedOut }: { onSignedIn(session: Omit<Session, 'source'>): void; signedOut: SignedOutReason | null }) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -113,7 +122,11 @@ export function SignIn({ onSignedIn }: { onSignedIn(session: Session): void }) {
           <div className="signin__brand">
             <NimbusLockup height={22} title="Nimbus" />
             <span>My Account</span>
+            <DataSourceBadge className="signin__source" />
           </div>
+          {signedOut && !sentTo && <Notice tone="info" title={SIGNED_OUT_COPY[signedOut].title}>
+              {SIGNED_OUT_COPY[signedOut].body}
+            </Notice>}
           <div className="signin__title">
             <h1>{sentTo ? 'Enter your code' : 'Sign in'}</h1>
             <p>{sentTo ? 'It expires in 10 minutes.' : 'No password. We’ll email you a 6-digit code.'}</p>

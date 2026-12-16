@@ -3,6 +3,7 @@ import { useApolloClient } from '@apollo/client/react';
 import { Button, Dialog, Switch } from '@nimbus/ui';
 import { useState, useSyncExternalStore } from 'react';
 import { config, runtime } from '../config';
+import { useShell } from '../ShellContext';
 import { registry } from '../federation/registry';
 import { useInspector } from '../inspector/Inspector';
 
@@ -11,7 +12,14 @@ export function DemoControls({ open, onClose }: { open: boolean; onClose(): void
   const remotes = useSyncExternalStore(registry.subscribe, registry.getSnapshot);
   const inspector = useInspector();
   const client = useApolloClient();
+  const { auth, refreshSession } = useShell();
   const [resetting, setResetting] = useState(false);
+  const live = runtime.source.mode === 'live';
+  const source = live
+    ? `the live Nimbus API (${new URL(runtime.source.apiUrl).host})`
+    : runtime.mockTransport === 'msw'
+      ? 'the offline demo, an MSW mock of the Nimbus GraphQL schema'
+      : 'the offline demo, an in-process mock of the Nimbus GraphQL schema';
 
   return (
     <Dialog
@@ -48,7 +56,7 @@ export function DemoControls({ open, onClose }: { open: boolean; onClose(): void
       </fieldset>
       <div className="controls-group">
         <p className="muted small">
-          Data source: <strong>{config.apiMode === 'live' ? 'live Nimbus API' : runtime.mockTransport === 'msw' ? 'MSW mock of the Nimbus GraphQL schema' : 'in-process mock of the Nimbus GraphQL schema'}</strong>.{' '}
+          Data source: <strong>{source}</strong>.{' '}
           <a href={config.manifestUrl} target="_blank" rel="noreferrer">
             View the runtime manifest
           </a>
@@ -70,6 +78,22 @@ export function DemoControls({ open, onClose }: { open: boolean; onClose(): void
         >
           Reset my demo data
         </Button>
+        {!live && auth && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={async () => {
+              // The API ends a demo sandbox an hour after its last use; this does it now, so the expiry path can be seen.
+              const { expireDemoSandbox } = await import('@nimbus/mock-api/sandbox');
+              expireDemoSandbox();
+              onClose();
+              // What the shell does when the access token is due: refresh. The API answers DEMO_SESSION_EXPIRED.
+              await refreshSession();
+            }}
+          >
+            End my demo session
+          </Button>
+        )}
       </div>
     </Dialog>
   );

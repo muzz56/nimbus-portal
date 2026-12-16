@@ -5,16 +5,29 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { config, runtime } from './config';
+import { pickSource, readForcedMock } from './data/source';
 import { loadManifest } from './federation/manifest';
 import { registry } from './federation/registry';
 import { applyTheme, initialTheme } from './theme';
 
-/** Mock mode: MSW intercepts real fetches to the GraphQL endpoint. If the worker can't register, run the same schema in-process. */
-async function startMocking() {
-  if (config.apiMode !== 'mock') return;
+/**
+ * Live API when it is configured and healthy; otherwise the mock. In mock mode MSW intercepts real fetches to the
+ * GraphQL endpoint, and if the worker can't register, the same schema runs in-process.
+ */
+async function chooseDataSource() {
+  let storage: Storage | null = null;
+  try {
+    storage = sessionStorage;
+  } catch {
+    /* storage blocked */
+  }
+  runtime.source = await pickSource({ liveUrl: config.liveApiUrl, forcedMock: readForcedMock(location.search, storage) });
+  document.documentElement.dataset.api = runtime.source.mode;
+  if (runtime.source.mode !== 'mock') return;
+  if (runtime.source.reason === 'unreachable') console.info('[shell] Nimbus API unreachable, using the offline demo.');
   try {
     const { startMockApi } = await import('@nimbus/mock-api/browser');
-    await startMockApi({ apiUrl: config.apiUrl });
+    await startMockApi({ apiUrl: runtime.source.apiUrl });
     runtime.mockTransport = 'msw';
   } catch (error) {
     console.info('[shell] MSW service worker unavailable, using the in-process mock link instead.', error instanceof Error ? error.message.split('\n')[0] : error);
@@ -30,7 +43,7 @@ async function start() {
   // The manifest and the mock API start in parallel; neither blocks the other.
   const [manifest] = await Promise.all([
     loadManifest({ url: config.manifestUrl }).catch((error: Error) => error),
-    startMocking(),
+    chooseDataSource(),
   ]);
   if (manifest instanceof Error) {
     root.render(

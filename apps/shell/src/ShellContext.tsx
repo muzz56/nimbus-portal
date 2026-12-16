@@ -9,6 +9,8 @@ export interface ShellValue {
   theme: Theme;
   setTheme(theme: Theme): void;
   navigate(to: string): void;
+  /** Renew the access token now (single-flight). Resolves null and signs out if the session has ended. */
+  refreshSession(): Promise<string | null>;
 }
 
 export const ShellContext = createContext<ShellValue | null>(null);

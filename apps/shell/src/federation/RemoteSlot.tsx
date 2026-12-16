@@ -3,10 +3,11 @@ import { Button, Card, Skeleton } from '@nimbus/ui';
 import { CloudOff } from 'lucide-react';
 import { Component, Suspense, use, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ErrorInfo, type ReactNode } from 'react';
 import { InspectorFrame } from '../inspector/Inspector';
-import { config } from '../config';
+import { runtime } from '../config';
 import { useShell } from '../ShellContext';
 
-const remoteConfig = { apiMode: config.apiMode, apiUrl: config.apiUrl };
+/** Read when a remote mounts: the data source is decided at startup, after this module loads. */
+const remoteConfig = () => ({ apiMode: runtime.source.mode, apiUrl: runtime.source.apiUrl });
 import { registry, type ReactRemoteModule } from './registry';
 
 /* ------------------------------------------------------------ error boundary */
@@ -150,7 +151,7 @@ export function RemoteSlot({ name, view = 'full' }: RemoteSlotProps) {
   const ctx = useMemo<RemoteContext | null>(
     () =>
       entry && shell.auth
-        ? { client: shell.client, auth: shell.auth, bus: shell.bus, theme: shell.theme, navigate: shell.navigate, basePath: entry.route, view, config: remoteConfig }
+        ? { client: shell.client, auth: shell.auth, bus: shell.bus, theme: shell.theme, navigate: shell.navigate, basePath: entry.route, view, config: remoteConfig() }
         : null,
     [entry, shell.client, shell.auth, shell.bus, shell.theme, shell.navigate, view],
   );

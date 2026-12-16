@@ -202,12 +202,16 @@ export function UsageRing({ label, used, total, unit, color = 'brand', size = 12
   const unlimited = total === null;
   const ratio = unlimited ? 0 : total === 0 ? 0 : Math.min(1, used / total);
   const remaining = unlimited ? null : Math.max(0, total - used);
+  // Over the allowance (a suspended line can be): say how far over, rather than a flat "0 left".
+  const over = unlimited ? 0 : Math.max(0, used - total);
   const low = !unlimited && ratio >= 0.85;
   const description = unlimited
     ? `${label}: unlimited, ${fmtNum(used)} ${unit} used`
-    : `${label}: ${fmtNum(remaining ?? 0)} ${unit} left of ${fmtNum(total)} ${unit}`;
+    : over > 0
+      ? `${label}: ${fmtNum(over)} ${unit} over the ${fmtNum(total)} ${unit} allowance`
+      : `${label}: ${fmtNum(remaining ?? 0)} ${unit} left of ${fmtNum(total)} ${unit}`;
   return (
-    <figure className={cx('nui-ring', `nui-ring--${color}`, low && 'nui-ring--low')} role="img" aria-label={description} style={{ width: size }}>
+    <figure className={cx('nui-ring', `nui-ring--${color}`, low && 'nui-ring--low', over > 0 && 'nui-ring--over')} role="img" aria-label={description} style={{ width: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle className="nui-ring__track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} fill="none" />
         {!unlimited && (
@@ -220,14 +224,14 @@ export function UsageRing({ label, used, total, unit, color = 'brand', size = 12
             fill="none"
             strokeLinecap="round"
             strokeDasharray={`${c} ${c}`}
-            strokeDashoffset={c * ratio}
+            strokeDashoffset={over > 0 ? 0 : c * ratio}
             transform={`rotate(-90 ${size / 2} ${size / 2})`}
           />
         )}
       </svg>
       <div className="nui-ring__center" aria-hidden="true">
-        <strong>{unlimited ? 'Unlimited' : fmtNum(remaining ?? 0)}</strong>
-        <span>{unlimited ? `${fmtNum(used)} ${unit} used` : `${unit} left`}</span>
+        <strong>{unlimited ? 'Unlimited' : fmtNum(over > 0 ? over : (remaining ?? 0))}</strong>
+        <span>{unlimited ? `${fmtNum(used)} ${unit} used` : over > 0 ? `${unit} over` : `${unit} left`}</span>
       </div>
     </figure>
   );
@@ -240,8 +244,9 @@ export function Meter({ label, used, total, unit, color = 'brand' }: { label: st
   const unlimited = total === null;
   const ratio = unlimited ? 0 : total === 0 ? 0 : Math.min(1, used / total);
   const low = !unlimited && ratio >= 0.85;
+  const over = !unlimited && used > total;
   return (
-    <div className={cx('nui-meter', `nui-meter--${color}`, low && 'nui-meter--low', unlimited && 'nui-meter--unlimited')}>
+    <div className={cx('nui-meter', `nui-meter--${color}`, low && 'nui-meter--low', over && 'nui-meter--over', unlimited && 'nui-meter--unlimited')}>
       <div className="nui-meter__top">
         <span className="nui-meter__label">{label}</span>
         <span className="nui-meter__value">
@@ -262,8 +267,10 @@ export function Meter({ label, used, total, unit, color = 'brand' }: { label: st
         aria-label={label}
         aria-valuemin={0}
         aria-valuemax={unlimited ? used || 1 : total}
-        aria-valuenow={used}
-        aria-valuetext={unlimited ? `${fmtNum(used)} ${unit} used, unlimited` : `${fmtNum(used)} of ${fmtNum(total)} ${unit}`}
+        aria-valuenow={unlimited ? used : Math.min(used, total)}
+        aria-valuetext={
+          unlimited ? `${fmtNum(used)} ${unit} used, unlimited` : over ? `${fmtNum(used)} of ${fmtNum(total)} ${unit}, ${fmtNum(used - total)} ${unit} over` : `${fmtNum(used)} of ${fmtNum(total)} ${unit}`
+        }
       >
         <span className="nui-meter__fill" style={{ transform: `scaleX(${ratio})` }} />
       </div>
