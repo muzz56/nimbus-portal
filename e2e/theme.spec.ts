@@ -23,8 +23,9 @@ for (const [name, url] of PAGES) {
 
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bg).not.toBe('rgb(255, 255, 255)');
+    // The canvas is already dark before the app's CSS arrives (the inline style paints <html>).
+    const bg = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+    expect(bg).toBe('rgb(21, 19, 18)');
   });
 }
 

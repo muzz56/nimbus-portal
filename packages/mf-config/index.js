@@ -60,5 +60,15 @@ export function sharedFor(appDir, framework = 'react') {
 export const THEME_BOOT_SCRIPT =
   "(function(){var t='dark';try{var s=localStorage.getItem('nimbus.theme');if(s==='light'||s==='dark')t=s}catch(e){}document.documentElement.dataset.theme=t})()";
 
-/** Rsbuild `html.tags` entry that inlines THEME_BOOT_SCRIPT at the top of <head>. */
-export const themeBootTags = [{ tag: 'script', children: THEME_BOOT_SCRIPT, head: true, append: false }];
+/**
+ * The page background for each theme (the brand's --nb-bg), inlined so the canvas is never white while
+ * the app's CSS is still loading.
+ */
+export const THEME_BOOT_STYLE =
+  "html[data-theme='dark']{color-scheme:dark;background:#151312}html[data-theme='light']{color-scheme:light;background:#f8f5f2}";
+
+/** Rsbuild `html.tags` entries that inline THEME_BOOT_SCRIPT and THEME_BOOT_STYLE at the top of <head>. */
+export const themeBootTags = [
+  { tag: 'script', children: THEME_BOOT_SCRIPT, head: true, append: false },
+  { tag: 'style', children: THEME_BOOT_STYLE, head: true, append: false },
+];
