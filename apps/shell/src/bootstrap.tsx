@@ -4,6 +4,7 @@ import './shell.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { readSession } from './auth/session';
 import { config, runtime } from './config';
 import { pickSource, readForcedMock } from './data/source';
 import { loadManifest } from './federation/manifest';
@@ -21,17 +22,18 @@ async function chooseDataSource() {
   } catch {
     /* storage blocked */
   }
-  runtime.source = await pickSource({ liveUrl: config.liveApiUrl, forcedMock: readForcedMock(location.search, storage) });
+  const early = (window as { __nimbusHealth?: Promise<Response> }).__nimbusHealth ?? null;
+  runtime.source = await pickSource({ liveUrl: config.liveApiUrl, forcedMock: readForcedMock(location.search, storage), early });
   document.documentElement.dataset.api = runtime.source.mode;
   if (runtime.source.mode !== 'mock') return;
   if (runtime.source.reason === 'unreachable') console.info('[shell] Nimbus API unreachable, using the offline demo.');
   try {
-    const { startMockApi } = await import('@nimbus/mock-api/browser');
+    const { startMockApi } = await import(/* webpackChunkName: "mock-api" */ '@nimbus/mock-api/browser');
     await startMockApi({ apiUrl: runtime.source.apiUrl });
     runtime.mockTransport = 'msw';
   } catch (error) {
     console.info('[shell] MSW service worker unavailable, using the in-process mock link instead.', error instanceof Error ? error.message.split('\n')[0] : error);
-    const { createInProcessLink } = await import('@nimbus/mock-api/apollo');
+    const { createInProcessLink } = await import(/* webpackChunkName: "mock-api-link" */ '@nimbus/mock-api/apollo');
     runtime.inProcessLink = createInProcessLink;
     runtime.mockTransport = 'in-process';
   }
@@ -59,6 +61,8 @@ async function start() {
   }
   for (const warning of manifest.warnings) console.warn('[shell] manifest:', warning);
   registry.init(manifest.manifest);
+  // Signed in on a page with remotes: start fetching them now instead of after the first render.
+  if (readSession(runtime.source.mode) && !location.pathname.startsWith('/signin')) registry.warm(location.pathname);
   root.render(
     <StrictMode>
       <App />

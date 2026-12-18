@@ -39,7 +39,9 @@
 .nui-btn svg { flex: none; }
 .nui-btn:active:not(:disabled) { transform: scale(0.98); }
 .nui-btn:disabled { cursor: not-allowed; opacity: 0.5; }
-.nui-btn--sm { --btn-h: 36px; padding: 0 14px; font-size: 0.875rem; gap: 6px; }
+.nui-btn--sm { --btn-h: 36px; position: relative; padding: 0 14px; font-size: 0.875rem; gap: 6px; }
+/* 36px to look at, 44px to tap. */
+.nui-btn--sm::before { content: ''; position: absolute; inset: -4px 0; }
 .nui-btn--lg { --btn-h: 52px; padding: 0 26px; font-size: 1rem; }
 .nui-btn--block { width: 100%; }
 
@@ -379,13 +381,22 @@
 /* ---------------------------------------------------------------- Skeleton */
 
 .nui-skeleton {
+  position: relative;
   display: block;
+  overflow: hidden;
   border-radius: var(--nb-radius-xs);
-  background: linear-gradient(90deg, var(--nb-raised) 30%, color-mix(in srgb, var(--nb-raised) 60%, var(--nb-line-strong)) 50%, var(--nb-raised) 70%);
-  background-size: 300% 100%;
+  background: var(--nb-raised);
+}
+/* The highlight sweeps on the compositor (transform only), so skeletons cost no repaints while they wait. */
+.nui-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 20%, color-mix(in srgb, var(--nb-raised) 60%, var(--nb-line-strong)) 50%, transparent 80%);
+  transform: translateX(-100%);
   animation: nui-shimmer 1.6s var(--nb-ease-in-out) infinite;
 }
-@keyframes nui-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes nui-shimmer { to { transform: translateX(100%); } }
 
 /* -------------------------------------------------------------------- Stat */
 
@@ -442,7 +453,7 @@
   .nui-btn, .nui-icon-btn, .nui-switch__thumb, .nui-switch__control, .nui-ring__value, .nui-meter__fill, .nui-steps__dot { transition-duration: 0ms; }
   .nui-btn:active:not(:disabled), .nui-icon-btn:active { transform: none; }
   .nui-dialog[open], .nui-dialog[open]::backdrop { animation: nui-fade-in 120ms linear; }
-  .nui-skeleton { animation: none; }
+  .nui-skeleton::after { animation: none; opacity: 0; }
 }
 
 /* -------------------------------------------------------------- Page header */

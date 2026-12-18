@@ -3,15 +3,14 @@ import { MOCK_API_PATH, type ApiMode, type DataSource } from './data/source';
 
 export type { ApiMode } from './data/source';
 
-/** The deployed Nimbus API. A build can point elsewhere with PUBLIC_API_URL, or opt out with PUBLIC_API_MODE=mock. */
-export const DEFAULT_API_URL = 'https://nimbus-api-omega.vercel.app/api/graphql';
+import { liveApiUrlFor } from './data/defaults';
 
-const buildMode = (import.meta.env.PUBLIC_API_MODE ?? 'live').toLowerCase();
+export { DEFAULT_API_URL } from './data/defaults';
 
 /** Build-time config from PUBLIC_* env vars (inlined by Rsbuild). */
 export const config = {
   /** The live API this build may use; null when the build is mock-only. */
-  liveApiUrl: buildMode === 'mock' ? null : import.meta.env.PUBLIC_API_URL || DEFAULT_API_URL,
+  liveApiUrl: liveApiUrlFor(import.meta.env.PUBLIC_API_MODE, import.meta.env.PUBLIC_API_URL),
   manifestUrl: import.meta.env.PUBLIC_REMOTE_MANIFEST_URL || '/remotes.manifest.json',
   shellVersion: __SHELL_VERSION__,
 };

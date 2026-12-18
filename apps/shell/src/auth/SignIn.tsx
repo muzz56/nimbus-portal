@@ -1,6 +1,6 @@
 import { gql } from '@apollo/client';
 import { useMutation, useQuery } from '@apollo/client/react';
-import { Button, Field, NimbusLockup, NimbusMark, Notice } from '@nimbus/ui';
+import { Button, Field, NimbusLockup, NimbusMark, Notice, Skeleton } from '@nimbus/ui';
 import { Check, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { DataSourceBadge } from '../data/DataSourceBadge';
@@ -73,7 +73,7 @@ export function SignIn({ onSignedIn, signedOut }: { onSignedIn(session: Omit<Ses
   const [demoCode, setDemoCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const codeInput = useRef<HTMLInputElement>(null);
-  const { data: demo } = useQuery<{ demoUsers: { email: string; name: string; description: string }[] }>(DEMO_USERS);
+  const { data: demo, loading: demoLoading } = useQuery<{ demoUsers: { email: string; name: string; description: string }[] }>(DEMO_USERS);
   const [requestCode, requesting] = useMutation<{ requestSignInCode: { email: string; demoCode: string | null } }>(REQUEST_CODE);
   const [verifyCode, verifying] = useMutation<{ verifySignInCode: VerifyResult }>(VERIFY_CODE);
 
@@ -180,7 +180,7 @@ export function SignIn({ onSignedIn, signedOut }: { onSignedIn(session: Omit<Ses
               <ul className="signin__people">
                 {demo.demoUsers.map((u) => (
                   <li key={u.email}>
-                    <button type="button" className="signin__person" onClick={() => void sendCode(u.email)} aria-label={`Continue as ${u.name}. ${u.description}`}>
+                    <button type="button" className="signin__person" onClick={() => void sendCode(u.email)}>
                       <span className="avatar" aria-hidden="true">
                         {u.name
                           .split(' ')
@@ -188,11 +188,28 @@ export function SignIn({ onSignedIn, signedOut }: { onSignedIn(session: Omit<Ses
                           .join('')}
                       </span>
                       <span className="signin__person-text">
+                        <span className="nui-sr">Continue as </span>
                         <strong>{u.name}</strong>
                         <span>{u.description}</span>
                       </span>
                       <ChevronRight size={18} strokeWidth={1.75} aria-hidden />
                     </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : !sentTo && demoLoading ? (
+            // Holds the list's place while the demo customers load, so the page doesn't jump when they arrive.
+            <div className="signin__demo" aria-busy="true">
+              <p className="muted small">Or try it as one of our demo customers</p>
+              <ul className="signin__people" aria-hidden="true">
+                {[0, 1, 2].map((i) => (
+                  <li key={i} className="signin__person signin__person--placeholder">
+                    <Skeleton width={32} height={32} radius={16} />
+                    <span className="signin__person-text">
+                      <Skeleton height={12} width="40%" />
+                      <Skeleton height={10} width="85%" />
+                    </span>
                   </li>
                 ))}
               </ul>

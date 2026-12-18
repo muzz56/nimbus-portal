@@ -4,7 +4,7 @@
   "buildCommand": "pnpm run build",
   "outputDirectory": "dist",
   "ignoreCommand": "npx turbo-ignore --fallback=HEAD^1",
-  "rewrites": [{ "source": "/((?!static/|mockServiceWorker\\.js|remotes\\.manifest\\.json|favicon\\.svg).*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!static/|mockServiceWorker\\.js|remotes\\.manifest\\.json|favicon\\.svg|robots\\.txt|og\\.png).*)", "destination": "/index.html" }],
   "headers": [
     {
       "source": "/(.*)",

@@ -21,8 +21,9 @@ export interface DataSource {
 export const MOCK_API_PATH = '/mock-api/graphql';
 const FORCE_KEY = 'nimbus.forceMock';
 
-/** /api/graphql → /api/health */
-export const healthUrl = (graphqlUrl: string) => graphqlUrl.replace(/\/graphql\/?$/, '/health');
+import { healthUrl } from './defaults';
+
+export { healthUrl } from './defaults';
 
 /**
  * ?mock (or ?mock=1) forces the mock for the rest of the tab's session; ?live or ?mock=0 clears it.
@@ -46,12 +47,16 @@ export interface PickOptions {
   forcedMock: boolean;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  /** The health request the page's inline <head> script already started, so it overlaps the JS download. */
+  early?: Promise<Response> | null;
 }
 
 /** Health must answer 2xx with ok !== false (it sends 503 and "database": false when the database is down). */
-async function isHealthy(url: string, fetchImpl: typeof fetch, timeoutMs: number): Promise<boolean> {
+async function isHealthy(url: string, fetchImpl: typeof fetch, timeoutMs: number, early?: Promise<Response> | null): Promise<boolean> {
   try {
-    const res = await fetchImpl(healthUrl(url), { signal: AbortSignal.timeout(timeoutMs), headers: { accept: 'application/json' } });
+    const request = early ?? fetchImpl(healthUrl(url), { signal: AbortSignal.timeout(timeoutMs), headers: { accept: 'application/json' } });
+    const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('health check timed out')), timeoutMs));
+    const res = await Promise.race([request, timeout]);
     if (!res.ok) return false;
     const body = (await res.json().catch(() => null)) as { ok?: boolean; database?: boolean } | null;
     return body?.ok !== false && body?.database !== false;
@@ -60,12 +65,12 @@ async function isHealthy(url: string, fetchImpl: typeof fetch, timeoutMs: number
   }
 }
 
-export async function pickSource({ liveUrl, forcedMock, fetchImpl = fetch, timeoutMs = 4000 }: PickOptions): Promise<DataSource> {
+export async function pickSource({ liveUrl, forcedMock, fetchImpl = fetch, timeoutMs = 4000, early }: PickOptions): Promise<DataSource> {
   const live = liveUrl?.trim() || null;
   const mock = (reason: FallbackReason): DataSource => ({ mode: 'mock', apiUrl: MOCK_API_PATH, reason, liveUrl: live });
   if (!live) return mock('unconfigured');
   if (forcedMock) return mock('forced');
-  return (await isHealthy(live, fetchImpl, timeoutMs)) ? { mode: 'live', apiUrl: live, reason: null, liveUrl: live } : mock('unreachable');
+  return (await isHealthy(live, fetchImpl, timeoutMs, early)) ? { mode: 'live', apiUrl: live, reason: null, liveUrl: live } : mock('unreachable');
 }
 
 /** Reload this page on the other source: ?live to retry the API, ?mock to stay offline. */

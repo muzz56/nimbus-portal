@@ -34,6 +34,17 @@ describe('pickSource', () => {
     expect((await pickSource({ liveUrl: '', forcedMock: false, fetchImpl })).reason).toBe('unconfigured');
     expect(fetchImpl).not.toHaveBeenCalled();
   });
+
+  it('uses the health request the page already started instead of sending another', async () => {
+    const fetchImpl = respond(200, { ok: true });
+    const early = Promise.resolve(new Response(JSON.stringify({ ok: true, database: true }), { status: 200 }));
+    expect((await pickSource({ liveUrl: LIVE, forcedMock: false, fetchImpl, early })).mode).toBe('live');
+    expect(fetchImpl).not.toHaveBeenCalled();
+    const failed = Promise.reject(new TypeError('Failed to fetch'));
+    expect((await pickSource({ liveUrl: LIVE, forcedMock: false, fetchImpl, early: failed })).reason).toBe('unreachable');
+    const hung = new Promise<Response>(() => undefined);
+    expect((await pickSource({ liveUrl: LIVE, forcedMock: false, fetchImpl, early: hung, timeoutMs: 20 })).reason).toBe('unreachable');
+  });
 });
 
 describe('readForcedMock', () => {

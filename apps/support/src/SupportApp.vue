@@ -189,8 +189,10 @@ const ICON = { size: 18, 'stroke-width': 1.75, 'aria-hidden': 'true' } as const;
 .sup-search { position: relative; }
 .sup-search input { padding-left: 42px; }
 .sup-search__icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--nb-subtle); pointer-events: none; }
-.sup-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sup-chips { display: flex; flex-wrap: wrap; gap: 8px 6px; }
 .sup-chip { min-height: 36px; padding: 0 14px; border-radius: var(--nb-radius-pill); border: 1px solid var(--nb-line-strong); background: transparent; color: var(--nb-muted); font: var(--nb-text-small); font-weight: 500; cursor: pointer; transition: background-color var(--nb-dur-fast) var(--nb-ease-out), color var(--nb-dur-fast) var(--nb-ease-out), border-color var(--nb-dur-fast) var(--nb-ease-out); }
+.sup-chip { position: relative; }
+.sup-chip::before { content: ''; position: absolute; inset: -4px 0; }
 .sup-chip:hover { color: var(--nb-ink); border-color: var(--nb-muted); }
 .sup-chip[aria-pressed='true'] { background: var(--nb-ink); border-color: var(--nb-ink); color: var(--nb-bg); }
 .sup-chip:focus-visible, .sup-link:focus-visible, summary:focus-visible { outline: none; box-shadow: var(--nb-focus-ring); }

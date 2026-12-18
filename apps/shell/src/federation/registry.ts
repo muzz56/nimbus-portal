@@ -97,6 +97,14 @@ class RemoteRegistry {
     this.emit();
   }
 
+  /** Start loading the remotes a path shows (all four on Overview), so they arrive with the first render. */
+  warm(pathname: string) {
+    for (const r of this.remotes) {
+      if (this.blocked.has(r.name)) continue;
+      if (pathname === '/' || pathname === r.route || pathname.startsWith(`${r.route}/`)) void this.load(r.name).catch(() => undefined);
+    }
+  }
+
   /** One promise per remote and attempt, cached outside React so suspending never refetches. */
   load(name: RemoteName): Promise<AnyRemoteModule> {
     const key = `${name}#${this.attemptOf(name)}`;

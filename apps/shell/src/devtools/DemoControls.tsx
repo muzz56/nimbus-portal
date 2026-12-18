@@ -84,7 +84,7 @@ export function DemoControls({ open, onClose }: { open: boolean; onClose(): void
             size="sm"
             onClick={async () => {
               // The API ends a demo sandbox an hour after its last use; this does it now, so the expiry path can be seen.
-              const { expireDemoSandbox } = await import('@nimbus/mock-api/sandbox');
+              const { expireDemoSandbox } = await import(/* webpackChunkName: "mock-api-sandbox" */ '@nimbus/mock-api/sandbox');
               expireDemoSandbox();
               onClose();
               // What the shell does when the access token is due: refresh. The API answers DEMO_SESSION_EXPIRED.

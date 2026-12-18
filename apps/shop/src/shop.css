@@ -8,6 +8,7 @@
 /* tabs: an underline row, like the rest of the dashboard's secondary nav */
 .shop-tabs { display: flex; gap: var(--nb-space-5); border-bottom: 1px solid var(--nb-line); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .shop-tab { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: var(--nb-muted); font: var(--nb-text-ui); cursor: pointer; white-space: nowrap; transition: color var(--nb-dur-fast) var(--nb-ease-out); }
+.shop-tab::before { content: ''; position: absolute; inset: 0 -6px; }
 .shop-tab:hover { color: var(--nb-ink); }
 .shop-tab[aria-selected='true'] { color: var(--nb-ink); font-weight: 600; }
 .shop-tab[aria-selected='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--nb-brand); }
