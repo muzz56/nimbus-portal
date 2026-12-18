@@ -142,7 +142,7 @@ export function SignIn({ onSignedIn, signedOut }: { onSignedIn(session: Omit<Ses
             >
               <Field label="Email" type="email" autoComplete="username" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
               {error && <Notice tone="bad" title={error} />}
-              <Button type="submit" size="lg" loading={requesting.loading} block>
+              <Button type="submit" loading={requesting.loading} block>
                 Email me a code
               </Button>
             </form>
@@ -159,7 +159,7 @@ export function SignIn({ onSignedIn, signedOut }: { onSignedIn(session: Omit<Ses
               </p>
               <Field ref={codeInput} label="Code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
               {error && <Notice tone="bad" title={error} />}
-              <Button type="submit" size="lg" loading={verifying.loading} block>
+              <Button type="submit" loading={verifying.loading} block>
                 Sign in
               </Button>
               <Button

@@ -52,7 +52,7 @@ const filtered = computed(() => {
     (t) => (category.value === 'All' || t.category === category.value) && (!q || `${t.title} ${t.summary}`.toLowerCase().includes(q)),
   );
 });
-const ICON = { size: 18, 'stroke-width': 1.75, 'aria-hidden': 'true' } as const;
+const ICON = { size: 16, 'stroke-width': 1.75, 'aria-hidden': 'true' } as const;
 </script>
 
 <template>
@@ -87,7 +87,7 @@ const ICON = { size: 18, 'stroke-width': 1.75, 'aria-hidden': 'true' } as const;
         <p>{{ profile ? `Hi ${profile.name.split(' ')[0]}. ` : '' }}Answers first, a callback if you’d rather talk.</p>
       </div>
       <div class="nui-page-head__side">
-        <button type="button" class="nui-btn nui-btn--primary" @click="contactOpen = true">Contact us</button>
+        <button type="button" class="nui-btn nui-btn--primary nui-btn--sm" @click="contactOpen = true">Contact us</button>
       </div>
     </header>
 
@@ -116,8 +116,8 @@ const ICON = { size: 18, 'stroke-width': 1.75, 'aria-hidden': 'true' } as const;
             <Search :size="18" :stroke-width="1.75" aria-hidden="true" class="sup-search__icon" />
             <input id="sup-search" v-model="search" type="search" placeholder="Search eSIM, roaming, bill…" autocomplete="off" />
           </div>
-          <div class="sup-chips" role="group" aria-label="Filter by category">
-            <button v-for="c in categories" :key="c" type="button" class="sup-chip" :aria-pressed="category === c" @click="category = c">
+          <div class="nui-seg sup-chips" role="group" aria-label="Filter by category">
+            <button v-for="c in categories" :key="c" type="button" class="nui-seg__item sup-chip" :aria-pressed="category === c" @click="category = c">
               {{ c }}
             </button>
           </div>
@@ -166,7 +166,7 @@ const ICON = { size: 18, 'stroke-width': 1.75, 'aria-hidden': 'true' } as const;
               <span><strong>Chat in the app</strong><span>About a 2 minute wait right now</span></span>
             </li>
           </ul>
-          <button type="button" class="nui-btn nui-btn--tonal nui-btn--sm sup-ways__cta" @click="contactOpen = true">Book a callback</button>
+          <button type="button" class="nui-btn nui-btn--secondary nui-btn--sm sup-ways__cta" @click="contactOpen = true">Book a callback</button>
         </section>
         <SurveyCard />
       </div>
@@ -177,71 +177,67 @@ const ICON = { size: 18, 'stroke-width': 1.75, 'aria-hidden': 'true' } as const;
 </template>
 
 <style scoped>
-.sup { display: grid; gap: var(--nb-space-5); }
+.sup { display: grid; gap: var(--nb-gap); }
 .sup .nui-page-head { margin-bottom: 0; }
 .sup-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.sup-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--nb-space-5); align-items: start; }
-.sup-side { display: grid; gap: var(--nb-space-5); }
+.sup-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--nb-gap); align-items: start; }
+.sup-side { display: grid; gap: var(--nb-gap); }
 
-.sup-tile { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--nb-radius-sm); background: var(--nb-raised); color: var(--nb-muted); }
+.sup-tile { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--nb-radius-sm); border: 1px solid var(--nb-line); background: var(--nb-raised); color: var(--nb-muted); }
 
-.sup-tools { display: grid; gap: var(--nb-space-3); padding: 0 var(--nb-space-5) var(--nb-space-4); }
+.sup-tools { display: grid; gap: 10px; padding: 12px var(--nb-space-4); border-bottom: 1px solid var(--nb-line); }
 .sup-search { position: relative; }
-.sup-search input { padding-left: 42px; }
-.sup-search__icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--nb-subtle); pointer-events: none; }
-.sup-chips { display: flex; flex-wrap: wrap; gap: 8px 6px; }
-.sup-chip { min-height: 36px; padding: 0 14px; border-radius: var(--nb-radius-pill); border: 1px solid var(--nb-line-strong); background: transparent; color: var(--nb-muted); font: var(--nb-text-small); font-weight: 500; cursor: pointer; transition: background-color var(--nb-dur-fast) var(--nb-ease-out), color var(--nb-dur-fast) var(--nb-ease-out), border-color var(--nb-dur-fast) var(--nb-ease-out); }
-.sup-chip { position: relative; }
-.sup-chip::before { content: ''; position: absolute; inset: -4px 0; }
-.sup-chip:hover { color: var(--nb-ink); border-color: var(--nb-muted); }
-.sup-chip[aria-pressed='true'] { background: var(--nb-ink); border-color: var(--nb-ink); color: var(--nb-bg); }
-.sup-chip:focus-visible, .sup-link:focus-visible, summary:focus-visible { outline: none; box-shadow: var(--nb-focus-ring); }
+.sup-search input { padding-left: 34px; }
+.sup-search__icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--nb-subtle); pointer-events: none; }
+/* Category filter: the shared segmented control (nui-seg), scrolling sideways on narrow screens. */
+.sup-chips { justify-self: start; }
+.sup-link:focus-visible, summary:focus-visible { outline: none; box-shadow: var(--nb-focus-ring); }
 
-.sup-topics { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--nb-line); }
+.sup-topics { list-style: none; margin: 0; padding: 0; }
 .sup-topics li + li { border-top: 1px solid var(--nb-line); }
-.sup-topics summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px var(--nb-space-5); cursor: pointer; list-style: none; transition: background-color var(--nb-dur-fast) var(--nb-ease-out); }
-.sup-topics summary:hover { background: color-mix(in srgb, var(--nb-raised) 50%, transparent); }
+.sup-topics summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px var(--nb-space-4); cursor: pointer; list-style: none; }
+.sup-topics summary:hover { background: color-mix(in srgb, var(--nb-raised) 60%, transparent); }
 .sup-topics summary::-webkit-details-marker { display: none; }
-.sup-topic__text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.sup-topic__text { flex: 1; min-width: 0; display: grid; gap: 0; }
 .sup-topic__title { font: var(--nb-text-ui); font-weight: 600; color: var(--nb-ink); }
 .sup-topic__cat { font: var(--nb-text-caption); font-weight: 400; color: var(--nb-muted); }
 .sup-topic__chev { color: var(--nb-subtle); transition: transform var(--nb-dur-base) var(--nb-ease-out); }
 .sup-topics details[open] .sup-topic__chev { transform: rotate(180deg); }
-.sup-topic__body { padding: 0 var(--nb-space-5) var(--nb-space-4) calc(var(--nb-space-5) + 48px); }
-.sup-topic__body p { margin: 0 0 var(--nb-space-2); font: var(--nb-text-small); color: var(--nb-muted); max-width: 62ch; }
-.sup-topic__body .nui-btn { margin-left: -12px; }
+.sup-topic__body { padding: 0 var(--nb-space-4) 12px calc(var(--nb-space-4) + 38px); }
+.sup-topic__body p { margin: 0 0 var(--nb-space-2); font: var(--nb-text-small); color: var(--nb-muted); max-width: 64ch; }
+.sup-topic__body .nui-btn { margin-left: -6px; }
 
 .sup-summary { display: flex; flex-direction: column; }
-.sup-mini { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--nb-line); }
+.sup-mini { list-style: none; margin: 0; padding: 0; }
 .sup-mini li + li { border-top: 1px solid var(--nb-line); }
-.sup-link { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px var(--nb-space-5); text-align: left; border: 0; background: transparent; color: var(--nb-ink); font: var(--nb-text-ui); font-weight: 500; cursor: pointer; transition: background-color var(--nb-dur-fast) var(--nb-ease-out); }
+.sup-link { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px var(--nb-space-4); text-align: left; border: 0; background: transparent; color: var(--nb-ink); font: var(--nb-text-ui); cursor: pointer; }
 .sup-link:hover { background: var(--nb-raised); }
 .sup-link__text { flex: 1; min-width: 0; }
 .sup-link__chev { color: var(--nb-subtle); transition: transform var(--nb-dur-fast) var(--nb-ease-out); }
 .sup-link:hover .sup-link__chev { transform: translateX(2px); color: var(--nb-ink); }
-.sup-summary__foot { display: flex; align-items: center; gap: 8px; margin: auto 0 0; padding: 14px var(--nb-space-5); border-top: 1px solid var(--nb-line); font: var(--nb-text-caption); font-weight: 400; color: var(--nb-muted); }
+.sup-summary__foot { display: flex; align-items: center; gap: 8px; margin: auto 0 0; padding: 10px var(--nb-space-4); border-top: 1px solid var(--nb-line); font: var(--nb-text-caption); font-weight: 400; color: var(--nb-muted); }
 
-.sup-ways { list-style: none; margin: 0 0 var(--nb-space-4); padding: 0; display: grid; gap: var(--nb-space-4); }
-.sup-ways li { display: flex; gap: 12px; align-items: center; }
-.sup-ways li > span:last-child { display: grid; gap: 1px; }
+.sup-ways { list-style: none; margin: 0 0 var(--nb-space-3); padding: 0; display: grid; gap: var(--nb-space-3); }
+.sup-ways li { display: flex; gap: 10px; align-items: center; }
+.sup-ways li > span:last-child { display: grid; gap: 0; }
 .sup-ways strong { font: var(--nb-text-ui); font-weight: 600; }
-.sup-ways li > span:last-child > span { font: var(--nb-text-small); color: var(--nb-muted); }
+.sup-ways li > span:last-child > span { font: var(--nb-text-caption); font-weight: 400; color: var(--nb-muted); }
 .sup-ways__cta { width: 100%; }
 
 @media (max-width: 1100px) {
   .sup-layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
-  .sup-tools { padding-inline: var(--nb-space-4); }
-  .sup-topics summary, .sup-link { padding-inline: var(--nb-space-4); }
-  .sup-topic__body { padding: 0 var(--nb-space-4) var(--nb-space-4); }
-  .sup-summary__foot { padding-inline: var(--nb-space-4); }
+  .sup-tools { padding-inline: 14px; }
+  .sup-topics summary, .sup-link { padding-inline: 14px; }
+  .sup-topic__body { padding: 0 14px 12px; }
+  .sup-summary__foot { padding-inline: 14px; }
 }
 /* On phones the greeting ("Hi Alex. ") wraps the subtitle to a second line when the profile arrives: reserve it up front. */
 @media (max-width: 480px) {
   .sup .nui-page-head p { min-height: 2lh; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sup-chip, .sup-topics summary, .sup-topic__chev, .sup-link, .sup-link__chev { transition: none; }
+  .sup-topic__chev, .sup-link__chev { transition: none; }
 }
 </style>

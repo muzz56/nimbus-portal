@@ -1,7 +1,7 @@
 import { gql } from '@apollo/client';
 import { ApolloProvider, useQuery } from '@apollo/client/react';
 import type { ReactRemoteProps } from '@nimbus/contracts';
-import { Amount, Badge, Button, Card, EmptyState, Meter, Notice, PageHeader, Row, Rows, Skeleton, UsageRing, formatDate, formatPhone, formatRelative } from '@nimbus/ui';
+import { Amount, Badge, Button, Card, CountUp, EmptyState, Kpi, Kpis, Meter, Notice, PageHeader, Row, Rows, Skeleton, UsageRing, formatDate, formatPhone, formatRelative } from '@nimbus/ui';
 import { ArrowRight, Check, Plus, Smartphone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import './account.css';
@@ -170,7 +170,7 @@ function useCrossRemoteRefresh(props: ReactRemoteProps, refetch: () => unknown) 
   return flash;
 }
 
-const ICON = { size: 18, strokeWidth: 1.75, 'aria-hidden': true } as const;
+const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
 /** Data gets the ring (it's the one that runs out); talk, text and hotspot are meters beside it. */
 function UsageBlock({ usage, ringSize, showHotspot }: { usage: Usage; ringSize: number; showHotspot?: boolean }) {
@@ -187,15 +187,46 @@ function UsageBlock({ usage, ringSize, showHotspot }: { usage: Usage; ringSize: 
 }
 
 function Loading({ summary }: { summary: boolean }) {
+  if (!summary)
+    return (
+      <div className="acc">
+        <div className="acc-skel-head" aria-hidden="true">
+          <Skeleton height={26} width={140} />
+          <Skeleton height={16} width={260} />
+        </div>
+        <div className="nui-kpis acc-kpis" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="nui-kpi acc-skel-kpi">
+              <Skeleton height={11} width="50%" />
+              <Skeleton height={24} width="60%" />
+              <Skeleton height={4} />
+            </div>
+          ))}
+        </div>
+        <div className="acc-grid" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="nui-card acc-skel-card">
+              <Skeleton height={14} width="40%" />
+              <Skeleton height={12} />
+              <Skeleton height={12} width="80%" />
+              <Skeleton height={12} width="65%" />
+            </div>
+          ))}
+        </div>
+        <span className="acc-sr" role="status">
+          Loading your usage…
+        </span>
+      </div>
+    );
   return (
-    <Card title={summary ? 'Your plan' : undefined}>
+    <Card title="Your plan">
       <div className="acc-usage" aria-hidden="true">
-        <Skeleton height={summary ? 144 : 168} width={summary ? 144 : 168} radius={999} />
+        <Skeleton height={112} width={112} radius={999} />
         <div className="acc-meters">
           {[0, 1].map((i) => (
             <div key={i} style={{ display: 'grid', gap: 10 }}>
               <Skeleton height={14} width="60%" />
-              <Skeleton height={6} />
+              <Skeleton height={4} />
             </div>
           ))}
         </div>
@@ -256,7 +287,7 @@ function AccountView(props: ReactRemoteProps) {
             <Check {...ICON} /> {flash}
           </p>
         )}
-        <UsageBlock usage={line.usage} ringSize={144} showHotspot />
+        <UsageBlock usage={line.usage} ringSize={112} showHotspot />
         {suspended ? (
           <div className="acc-low">
             <Notice
@@ -288,7 +319,15 @@ function AccountView(props: ReactRemoteProps) {
 
   return (
     <div className="acc">
-      <PageHeader title="Account" description={`Usage, plan and profile for ${number}`} />
+      <PageHeader
+        title="Account"
+        description={`Usage, plan and profile for ${number}`}
+        actions={
+          <Button variant="secondary" size="sm" icon={<Plus {...ICON} />} onClick={() => props.navigate('/shop')}>
+            Add data
+          </Button>
+        }
+      />
 
       {flash && (
         <Notice tone="ok" title={flash}>
@@ -310,48 +349,39 @@ function AccountView(props: ReactRemoteProps) {
         </Notice>
       )}
 
-      <div className="acc-top">
-        <Card
-          title="This month’s usage"
-          description={`${line.daysLeftInCycle} days left · resets ${formatDate(line.cycleEnd)}`}
-          action={
-            <Button variant="tonal" size="sm" icon={<Plus {...ICON} />} onClick={() => props.navigate('/shop')}>
-              Add data
-            </Button>
-          }
-        >
-          <UsageBlock usage={line.usage} ringSize={168} showHotspot />
-        </Card>
-
-        <Card className="acc-plan" eyebrow="Current plan" title={line.plan.name}>
-          <p className="acc-plan__price">
-            <Amount cents={line.plan.price.cents} size="lg" />
-            <span className="muted"> /month</span>
-          </p>
-          <p className="acc-plan__renew muted small">
-            Renews {formatDate(line.cycleEnd)}
-            {line.pendingPlan && (
-              <>
-                {' '}
-                · switching to <strong>{line.pendingPlan.name}</strong>
-              </>
-            )}
-          </p>
-          <ul className="acc-perks" aria-label="Plan perks">
-            {line.plan.perks.map((f) => (
-              <li key={f}>
-                <Check size={16} strokeWidth={2} aria-hidden />
-                {f}
-              </li>
-            ))}
-          </ul>
-          <Button variant="secondary" block onClick={() => props.navigate('/shop?tab=plans')}>
-            Change plan
-          </Button>
-        </Card>
-      </div>
+      <UsageKpis line={line} />
 
       <div className="acc-grid">
+        <Card className="acc-plan" eyebrow="Current plan" title={line.plan.name} flush>
+          <div className="acc-plan__body">
+            <p className="acc-plan__price">
+              <Amount cents={line.plan.price.cents} size="md" />
+              <span className="acc-plan__per">/month</span>
+            </p>
+            <p className="acc-plan__renew">
+              Renews {formatDate(line.cycleEnd)}
+              {line.pendingPlan && (
+                <>
+                  {' '}
+                  · switching to <strong>{line.pendingPlan.name}</strong>
+                </>
+              )}
+            </p>
+            <ul className="acc-perks" aria-label="Plan perks">
+              {line.plan.perks.map((f) => (
+                <li key={f}>
+                  <Check size={14} strokeWidth={2} aria-hidden />
+                  {f}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="acc-plan__foot">
+            <Button variant="secondary" size="sm" onClick={() => props.navigate('/shop?tab=plans')}>
+              Change plan
+            </Button>
+          </div>
+        </Card>
         <Card title="Line" flush>
           <Rows label="Line details">
             <Row label="Status">
@@ -386,6 +416,72 @@ function AccountView(props: ReactRemoteProps) {
 }
 
 const fmtNum = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+const oneDecimal = (n: number) => n.toFixed(1);
+const whole = (n: number) => Math.round(n).toLocaleString('en-US');
+
+/** A 4px bar for a KPI tile: brand-order colours, striped when unlimited, amber near the cap, red over it. */
+function Bar({ label, ratio, color, unlimited, valueText }: { label: string; ratio: number; color: 'brand' | 'info' | 'success' | 'muted'; unlimited?: boolean; valueText: string }) {
+  const cls = ['nui-meter', `nui-meter--${color}`, unlimited && 'nui-meter--unlimited', !unlimited && ratio >= 0.85 && 'nui-meter--low', !unlimited && ratio > 1 && 'nui-meter--over'].filter(Boolean).join(' ');
+  return (
+    <div className={cls} style={{ width: '100%' }}>
+      <div className="nui-meter__track" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, ratio) * 100)} aria-valuetext={valueText}>
+        <span className="nui-meter__fill" style={{ transform: `scaleX(${unlimited ? 0 : Math.min(1, ratio)})` }} />
+      </div>
+    </div>
+  );
+}
+
+/** Where the line is this cycle, as one strip of tiles: what's left, what's used, and how far through the month. */
+function UsageKpis({ line }: { line: Subscription }) {
+  const { data, minutes, texts, hotspot } = line.usage;
+  const dataLeft = data.allowance === null ? null : Math.max(0, data.allowance - data.used);
+  const end = new Date(line.cycleEnd);
+  const start = new Date(end);
+  start.setMonth(start.getMonth() - 1);
+  const elapsed = Math.min(1, Math.max(0, (Date.now() - start.getTime()) / (end.getTime() - start.getTime())));
+  const of = (m: Meter, unit: string) => (m.allowance === null ? 'Unlimited' : `of ${fmtNum(m.allowance)} ${unit}`);
+  const ratio = (m: Meter) => (m.allowance ? m.used / m.allowance : 0);
+  return (
+    <Kpis label="This cycle" className="acc-kpis">
+      <Kpi
+        label="Data left"
+        value={dataLeft === null ? 'Unlimited' : <CountUp id="account.data-left" value={dataLeft} format={oneDecimal} />}
+        unit={dataLeft === null ? undefined : 'GB'}
+        tone={dataLeft !== null && dataLeft < 5 ? 'warn' : undefined}
+        hint={data.allowance === null ? `${fmtNum(data.used)} GB used` : `${fmtNum(data.used)} of ${fmtNum(data.allowance)} GB used`}
+        chart={<Bar label="Data used" color="brand" ratio={ratio(data)} unlimited={data.allowance === null} valueText={`${fmtNum(data.used)} GB used`} />}
+      />
+      <Kpi
+        label="Talk"
+        value={<CountUp id="account.minutes" value={minutes.used} format={whole} />}
+        unit="min"
+        hint={of(minutes, 'min')}
+        chart={<Bar label="Talk used" color="info" ratio={ratio(minutes)} unlimited={minutes.allowance === null} valueText={`${minutes.used} minutes used`} />}
+      />
+      <Kpi
+        label="Text"
+        value={<CountUp id="account.texts" value={texts.used} format={whole} />}
+        unit="texts"
+        hint={of(texts, 'texts')}
+        chart={<Bar label="Texts used" color="success" ratio={ratio(texts)} unlimited={texts.allowance === null} valueText={`${texts.used} texts used`} />}
+      />
+      <Kpi
+        label="Hotspot"
+        value={<CountUp id="account.hotspot" value={hotspot.used} format={oneDecimal} />}
+        unit="GB"
+        hint={of(hotspot, 'GB')}
+        chart={<Bar label="Hotspot used" color="muted" ratio={ratio(hotspot)} unlimited={hotspot.allowance === null} valueText={`${fmtNum(hotspot.used)} GB used`} />}
+      />
+      <Kpi
+        label="Cycle"
+        value={<CountUp id="account.days-left" value={line.daysLeftInCycle} format={whole} />}
+        unit={line.daysLeftInCycle === 1 ? 'day left' : 'days left'}
+        hint={`Resets ${formatDate(line.cycleEnd)}`}
+        chart={<Bar label="Cycle elapsed" color="muted" ratio={elapsed} valueText={`${Math.round(elapsed * 100)}% of this cycle gone`} />}
+      />
+    </Kpis>
+  );
+}
 
 const dollars = (cents: number) => (cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`);
 

@@ -1,10 +1,13 @@
-import { Check, CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronsUpDown, CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
 import {
   forwardRef,
   useEffect,
   useId,
   useRef,
+  useState,
+  type KeyboardEvent,
   type ButtonHTMLAttributes,
+  type CSSProperties,
   type InputHTMLAttributes,
   type ReactNode,
 } from 'react';
@@ -196,7 +199,7 @@ export interface UsageRingProps {
 const fmtNum = (n: number) => (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(1));
 
 export function UsageRing({ label, used, total, unit, color = 'brand', size = 120 }: UsageRingProps) {
-  const stroke = Math.max(6, Math.round(size / 13));
+  const stroke = Math.max(4, Math.round(size / 16));
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const unlimited = total === null;
@@ -560,5 +563,217 @@ export function PageHeader({ title, description, meta, actions }: { title: React
         </div>
       )}
     </header>
+  );
+}
+
+/* ---------------------------------------------------------------- CountUp */
+
+const COUNTED_KEY = 'nimbus.counted';
+// Ids already counted this browser session: a number counts up the first time it's seen, then just shows.
+const counted: Set<string> = (() => {
+  try {
+    return new Set<string>(JSON.parse(sessionStorage.getItem(COUNTED_KEY) ?? '[]') as string[]);
+  } catch {
+    return new Set<string>();
+  }
+})();
+const markCounted = (id: string) => {
+  counted.add(id);
+  try {
+    sessionStorage.setItem(COUNTED_KEY, JSON.stringify([...counted]));
+  } catch {
+    /* private mode: counting again next visit is fine */
+  }
+};
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * A number that counts up from zero the first time it scrolls into view (once per id per session), then stays
+ * still. The final value holds the width, the text changes in place (no re-renders), and screen readers only
+ * ever get the final value. With reduced motion, or without an id, it just shows the number.
+ */
+export function CountUp({ value, id, format = fmtNum, duration = 450 }: { value: number; id?: string; format?: (n: number) => string; duration?: number }) {
+  const live = useRef<HTMLSpanElement>(null);
+  const final = format(value);
+  const [animate] = useState(() => Boolean(id) && value !== 0 && !counted.has(id!) && !reducedMotion());
+  const formatRef = useRef(format);
+  formatRef.current = format;
+  useEffect(() => {
+    const el = live.current;
+    if (!el) return;
+    if (!animate || !id || counted.has(id)) {
+      el.textContent = final;
+      return;
+    }
+    let raf = 0;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        io.disconnect();
+        markCounted(id);
+        const start = performance.now();
+        const tick = (now: number) => {
+          const t = Math.min(1, (now - start) / duration);
+          el.textContent = t < 1 ? formatRef.current(value * (1 - (1 - t) ** 3)) : final;
+          if (t < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+      el.textContent = final;
+    };
+  }, [animate, id, value, final, duration]);
+  return (
+    <span className="nui-count">
+      <span className="nui-count__ghost" aria-hidden="true">
+        {final}
+      </span>
+      <span ref={live} aria-hidden="true">
+        {animate ? format(0) : final}
+      </span>
+      <span className="nui-sr">{final}</span>
+    </span>
+  );
+}
+
+/** Money for counters and tiles: plain, tabular, two decimals. */
+export const moneyText = (cents: number) => formatMoney(Math.round(cents));
+
+/* -------------------------------------------------------------- Sparkline */
+
+/**
+ * A tiny trend line with a soft area and a dot on the latest value. Decorative unless given a label; the
+ * numbers it summarises should be readable nearby.
+ */
+export function Sparkline({ values, width = 72, height = 24, color = 'info', label }: { values: number[]; width?: number; height?: number; color?: DataColor; label?: string }) {
+  if (values.length < 2) return null;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const pad = 3;
+  const y = (v: number) => (max === min ? height / 2 : pad + (1 - (v - min) / (max - min)) * (height - pad * 2));
+  const pts = values.map((v, i) => [(i / (values.length - 1)) * (width - pad) + pad / 2, y(v)] as const);
+  const line = pts.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`).join(' ');
+  const last = pts[pts.length - 1]!;
+  return (
+    <svg
+      className={cx('nui-spark', `nui-spark--${color}`)}
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
+      <path className="nui-spark__area" d={`${line} L${last[0].toFixed(1)} ${height} L${pts[0]![0].toFixed(1)} ${height} Z`} />
+      <path className="nui-spark__line" d={line} />
+      <circle className="nui-spark__dot" cx={last[0]} cy={last[1]} r={2} />
+    </svg>
+  );
+}
+
+/* -------------------------------------------------------------- KPI tiles */
+
+/** A strip of KPI tiles split by hairlines. A description list: each tile is a term and its value. */
+export function Kpis({ children, label, className, minWidth }: { children: ReactNode; label?: string; className?: string; minWidth?: number }) {
+  return (
+    <dl className={cx('nui-kpis', className)} aria-label={label} style={minWidth ? ({ '--kpi-min': `${minWidth}px` } as CSSProperties) : undefined}>
+      {children}
+    </dl>
+  );
+}
+
+export function Kpi({ label, value, unit, hint, chart, tone, icon }: { label: ReactNode; value: ReactNode; unit?: ReactNode; hint?: ReactNode; chart?: ReactNode; tone?: 'ok' | 'warn' | 'bad'; icon?: ReactNode }) {
+  return (
+    <div className={cx('nui-kpi', tone && `nui-kpi--${tone}`)}>
+      <dt className="nui-kpi__label">
+        {icon}
+        {label}
+      </dt>
+      <dd className="nui-kpi__value" style={{ margin: 0 }}>
+        {value}
+        {unit && <span className="nui-kpi__unit">{unit}</span>}
+      </dd>
+      {(hint || chart) && (
+        <dd className="nui-kpi__foot" style={{ margin: 0 }}>
+          <span className="nui-kpi__hint">{hint}</span>
+          {chart}
+        </dd>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------ Segmented control */
+
+export interface SegmentedOption<T extends string> {
+  value: T;
+  label: ReactNode;
+  count?: number;
+}
+
+/**
+ * One choice from a few, in place of a row of big buttons. A radio group with arrow-key movement; use it for
+ * filters and view switches. (For tabs that swap a panel, put the nui-seg classes on a tablist instead.)
+ */
+export function Segmented<T extends string>({ options, value, onChange, label, block, className }: { options: SegmentedOption<T>[]; value: T; onChange(next: T): void; label: string; block?: boolean; className?: string }) {
+  const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!delta) return;
+    e.preventDefault();
+    const i = options.findIndex((o) => o.value === value);
+    const next = (i + delta + options.length) % options.length;
+    onChange(options[next]!.value);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div role="radiogroup" aria-label={label} className={cx('nui-seg', block && 'nui-seg--block', className)} onKeyDown={onKeyDown}>
+      {options.map((o, i) => (
+        <button
+          key={o.value}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          type="button"
+          role="radio"
+          aria-checked={o.value === value}
+          tabIndex={o.value === value ? 0 : -1}
+          className="nui-seg__item"
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+          {o.count ? <span className="nui-seg__count">{o.count}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------- Data table */
+
+export type SortDir = 'ascending' | 'descending';
+
+/** Sort state for a table: clicking the active column flips it, another column starts descending. */
+export function useSort<K extends string>(initial: { key: K; dir: SortDir }) {
+  const [sort, setSort] = useState(initial);
+  const toggle = (key: K) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'ascending' ? 'descending' : 'ascending' } : { key, dir: 'descending' }));
+  return { sort, toggle };
+}
+
+/** A sortable header cell: a button inside the th, with aria-sort on the th itself. */
+export function SortHeader({ label, active, dir, onSort, numeric, className }: { label: string; active: boolean; dir: SortDir; onSort(): void; numeric?: boolean; className?: string }) {
+  const Icon = !active ? ChevronsUpDown : dir === 'ascending' ? ArrowUp : ArrowDown;
+  return (
+    <th scope="col" aria-sort={active ? dir : 'none'} className={cx(numeric && 'is-num', className)}>
+      <button type="button" className="nui-table__sort" onClick={onSort}>
+        {label}
+        <Icon strokeWidth={2} aria-hidden />
+      </button>
+    </th>
   );
 }

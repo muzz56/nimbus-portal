@@ -1,6 +1,6 @@
 {
   "name": "@nimbus/shop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Shop remote for Nimbus My Account (React, Module Federation)",

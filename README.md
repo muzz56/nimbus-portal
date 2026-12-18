@@ -18,7 +18,7 @@ Fictional brand and data. Built with AI-assisted engineering (Claude Code).
 
 ## Design
 
-The portal uses the shared **Nimbus Mobile** brand: Flare coral (`#FF5A36`) on warm ash neutrals, Schibsted Grotesk for display and Instrument Sans for text, and Lucide icons at one size and stroke. Every colour, type step, radius, space and duration comes from `packages/ui/src/brand/tokens.css`, a verbatim copy of the brand tokens (`pnpm --filter @nimbus/ui sync-brand` refreshes it). `packages/ui/src/tokens.css` adds only what a dense dashboard needs on top: data-colour order, a 15px UI step and layout sizes.
+The portal uses the shared **Nimbus Mobile** brand: Flare coral (`#FF5A36`) on warm ash neutrals, Schibsted Grotesk for display and Instrument Sans for text, and Lucide icons at one size and stroke. Every colour, type step, radius, space and duration comes from `packages/ui/src/brand/tokens.css`, a verbatim copy of the brand tokens (`pnpm --filter @nimbus/ui sync-brand` refreshes it). `packages/ui/src/tokens.css` adds only what a dense, calm console needs on top: a tighter type scale (13–14px UI, 11px labels), 8px radii, hairline borders with flat surfaces (shadows only on floating layers), 32px controls that grow to 44px on touch screens, motion capped at 150 ms, data-colour order and layout sizes.
 
 There is one token file and one class set (`nui-*`), and all five apps use them, Vue included. So nothing on screen shows where one team's app ends and the next begins. Only the inspector (<kbd>Alt</kbd><kbd>Shift</kbd><kbd>I</kbd>) draws those seams, in a dashed blue that never appears anywhere else.
 
@@ -32,19 +32,20 @@ There is one token file and one class set (`nui-*`), and all five apps use them,
 
 1. **Borrowed palette.** Navy and lavender with gold accents read as a generic template, and they belonged to another project. It is now Flare coral on warm neutrals, and Flare is a fill only: text on it is near-black, and coral text uses the darker `brandText` shade, so contrast stays AA in both themes.
 2. **One typeface, all bold.** Headings, labels and numbers fought each other. Now a display face is paired with a text face, there is a fixed type scale, and every figure uses tabular numerals.
-3. **ALL CAPS eyebrows on every card.** These are gone. Labels are sentence case, and cards use a title plus a one-line description.
+3. **ALL CAPS eyebrows on every card.** These are gone. Cards use a sentence-case title plus a one-line description; small caps labels appear only on KPI tiles and table heads.
 4. **Identical rounded cards in a uniform grid.** The overview is now a 12-column layout weighted by importance: the bill gets 5 columns and the line gets 7, then shop and support. Shop add-ons are grouped rows inside one card instead of a card grid, and plans are a single comparison table.
-5. **Top nav that didn't scale.** A 248px sidebar holds the lockup, nav with live badges, demo tools and the signed-in customer. Below 1024px it becomes a top bar plus a bottom tab bar with 44px targets.
+5. **Top nav that didn't scale.** A 224px sidebar holds the lockup, a search trigger, nav with live badges, demo tools and the signed-in customer, and collapses to a 60px icon rail (remembered per browser). <kbd>⌘</kbd>/<kbd>Ctrl</kbd><kbd>K</kbd> opens a command palette to jump to any section or run a shell action. Below 1024px it becomes a top bar with search and a Menu drawer, plus a bottom tab bar with 44px targets.
 6. **Three identical rings.** Talk and text are unlimited, so their rings said nothing. Data, the one that runs out, keeps the ring. Talk, text and hotspot became horizontal meters, with a striped track when a meter is unlimited.
 7. **Money as plain text.** Amounts now use a smaller top-aligned `$` and muted cents. Credits are green with a sign, and the history table aligns amounts right.
-8. **Every button a pill of the same weight.** There is now at most one primary action per screen. Secondary and tonal buttons handle list actions, and card headers use tertiary text links.
-9. **Hand-drawn icons, emoji-like glyphs, a placeholder logo.** All icons are Lucide (20px, 1.75 stroke). The logo is the Nimbus signal-cloud mark and wordmark. The favicon and a 1200×630 OG image use them too.
-10. **Thin states.** Empty, loading, error and success states are now designed. Examples: an empty cart, no line yet (Jo), no transactions, a search with no match, skeletons shaped like the content, and a remote outage card. Toasts carry an icon and can be dismissed.
+8. **Numbers buried in cards.** Account and Payments open with a strip of KPI tiles (value, unit, hint, a tiny sparkline or meter); counters animate once per session and never under reduced motion. Payment history is a compact table with a sticky header, sortable date and amount columns, and row hover. Filters and tabs are segmented controls, and each remote's loading skeleton is sized like the loaded card, so nothing shifts.
+9. **Every button a pill of the same weight.** There is now at most one primary action per screen. Secondary and tonal buttons handle list actions, and card headers use tertiary text links.
+10. **Hand-drawn icons, emoji-like glyphs, a placeholder logo.** All icons are Lucide (16–18px, 1.75 stroke). The logo is the Nimbus signal-cloud mark and wordmark. The favicon and a 1200×630 OG image use them too.
+11. **Thin states.** Empty, loading, error and success states are now designed. Examples: an empty cart, no line yet (Jo), no transactions, a search with no match, skeletons shaped like the content, and a remote outage card. Toasts carry an icon and can be dismissed.
 
-Checked after the redesign at 375, 768 and 1440 in both themes:
+Checked after the redesign at 360, 375, 390, 768, 1280 and 1440 in both themes:
 - No horizontal scroll on any route, and no console errors.
 - axe finds no WCAG A/AA violations (the Playwright `a11y` spec).
-- Motion is 120 to 250ms ease-out, and `prefers-reduced-motion` turns it off.
+- Motion is 100 to 150ms ease-out on transform and opacity only, and `prefers-reduced-motion` turns it off.
 - Every control has a visible focus ring and works from the keyboard. Shop tabs use arrow keys, and the inspector has a shortcut.
 
 More after screenshots are in [`docs/after/`](docs/after): account, payments, shop, plans (light), support, inspector, outage, tablet and phone.

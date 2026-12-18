@@ -22,7 +22,7 @@ const initialTab = (): Tab => {
   return t === 'plans' || t === 'upgrade' ? t : 'addons';
 };
 
-const ICON = { size: 18, strokeWidth: 1.75, 'aria-hidden': true } as const;
+const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
 function Summary({ props, data }: { props: ReactRemoteProps; data: CatalogData }) {
   const cart = useCart(props.bus);
@@ -93,7 +93,7 @@ function ShopView(props: ReactRemoteProps) {
       <Card title={props.view === 'summary' ? 'Shop' : undefined}>
         <div className="shop-stack">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} height={48} />
+            <Skeleton key={i} height={40} />
           ))}
         </div>
       </Card>
@@ -135,7 +135,7 @@ function ShopView(props: ReactRemoteProps) {
   return (
     <div className="shop">
       <PageHeader title="Shop" description="Add-ons, plans and new phones" meta={credit > 0 ? `${formatMoney(credit)} account credit` : undefined} />
-      <div role="tablist" aria-label="Shop sections" className="shop-tabs" onKeyDown={onKeyDown}>
+      <div role="tablist" aria-label="Shop sections" className="nui-seg shop-tabs" onKeyDown={onKeyDown}>
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -148,11 +148,11 @@ function ShopView(props: ReactRemoteProps) {
             aria-selected={tab === t.id}
             aria-controls={`${id}-${t.id}-panel`}
             tabIndex={tab === t.id ? 0 : -1}
-            className="shop-tab"
+            className="nui-seg__item shop-tab"
             onClick={() => select(t.id)}
           >
             {t.label}
-            {t.id === 'addons' && cart.ids.length > 0 && <span className="shop-tab__count">{cart.ids.length}</span>}
+            {t.id === 'addons' && cart.ids.length > 0 && <span className="nui-seg__count">{cart.ids.length}</span>}
           </button>
         ))}
       </div>

@@ -1,8 +1,8 @@
-import { CircleUser, CreditCard, LayoutDashboard, LifeBuoy, LogOut, Moon, ShoppingBag, SlidersHorizontal, Sun, SquareDashed } from 'lucide-react';
+import { CircleUser, CreditCard, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, ShoppingBag, SlidersHorizontal, Sun, SquareDashed } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 /** One icon family (Lucide), one size and stroke, everywhere in the shell. */
-const P = { size: 20, strokeWidth: 1.75, 'aria-hidden': true } as const;
+const P = { size: 18, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
 export const icons: Record<string, ReactNode> = {
   overview: <LayoutDashboard {...P} />,
@@ -15,4 +15,8 @@ export const icons: Record<string, ReactNode> = {
   sun: <Sun {...P} />,
   moon: <Moon {...P} />,
   signout: <LogOut {...P} />,
+  search: <Search {...P} />,
+  menu: <Menu {...P} />,
+  collapse: <PanelLeftClose {...P} />,
+  expand: <PanelLeftOpen {...P} />,
 };

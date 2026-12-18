@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from './helpers';
+import { shellAction, signIn } from './helpers';
 
 // Nimbus opens dark unless the visitor picked light before, even when the OS prefers light.
 const PAGES = [
@@ -32,11 +32,11 @@ for (const [name, url] of PAGES) {
 test('the toggle saves the choice, and it survives a reload', async ({ page }) => {
   await signIn(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'Switch to light theme' }).first().click();
+  await shellAction(page, 'Switch to light theme');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('button', { name: 'Switch to dark theme' }).first().click();
+  await shellAction(page, 'Switch to dark theme');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });

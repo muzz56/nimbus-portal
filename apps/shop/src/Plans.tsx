@@ -51,7 +51,7 @@ export function Plans({ plans, line, props }: { plans: Plan[]; line: Line | null
               </div>
               <p className="shop-plan__tagline">{p.tagline}</p>
               <p className="shop-plan__price">
-                <Amount cents={p.price.cents} size="lg" />
+                <Amount cents={p.price.cents} size="md" />
                 <span>/mo</span>
               </p>
               <ul className="shop-plan__features">

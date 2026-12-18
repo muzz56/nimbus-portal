@@ -1,10 +1,12 @@
 /*
  * Nimbus My Account design tokens: the one file to swap.
  *
- * Every colour, type style, radius, space and motion value comes from ./brand/tokens.css, a verbatim
- * copy of the shared Nimbus Mobile brand (~/Desktop/Github/nimbus-brand). Refresh it with
- * `pnpm --filter @nimbus/ui sync-brand`. This file only adds what a dense web dashboard needs on top
- * (data-viz order, a compact type step, layout sizes). Framework-free: the Vue remote uses it too.
+ * Colours and fonts come from ./brand/tokens.css, a verbatim copy of the shared Nimbus Mobile brand
+ * (~/Desktop/Github/nimbus-brand). Refresh it with `pnpm --filter @nimbus/ui sync-brand`.
+ *
+ * My Account's own component language sits on top: a dense, calm self-care console. Small, tight type with
+ * tabular numbers, one 8px radius, 1px hairlines, flat surfaces with no glow, and motion that is quick and
+ * quiet (150 ms at most). Framework free: the Vue remote reads the same variables as the React apps.
  */
 @import '@fontsource-variable/schibsted-grotesk/index.css';
 @import '@fontsource-variable/instrument-sans/index.css';
@@ -17,28 +19,84 @@
   --nb-data-3: var(--nb-success);
   --nb-data-4: var(--nb-muted);
 
-  /* A compact step between small and body, for dense table rows and nav. */
-  --nb-text-ui: 500 0.9375rem/1.4 var(--nb-font-text); /* 15/21 */
+  /* Type: a console scale. Body is 14px, rows and controls 13px, headings stay small and semibold. Numbers are
+     set in the text face, whose tabular figures keep a narrow decimal point. */
+  --nb-text-display: 600 1.75rem/1.15 var(--nb-font-display);  /* 28/32 */
+  --nb-text-title: 600 1.375rem/1.25 var(--nb-font-display);   /* 22/28 */
+  --nb-text-h2: 600 1.0625rem/1.35 var(--nb-font-display);     /* 17/23 */
+  --nb-text-h3: 600 0.875rem/1.43 var(--nb-font-text);         /* 14/20 */
+  --nb-text-body: 400 0.875rem/1.5 var(--nb-font-text);        /* 14/21 */
+  --nb-text-ui: 500 0.8125rem/1.4 var(--nb-font-text);         /* 13/18 */
+  --nb-text-small: 400 0.8125rem/1.45 var(--nb-font-text);     /* 13/19 */
+  --nb-text-caption: 500 0.75rem/1.35 var(--nb-font-text);     /* 12/16 */
+  --nb-text-label: 600 0.6875rem/1.3 var(--nb-font-text);      /* 11/14, uppercase eyebrows and table heads */
+  --nb-text-amount: 600 1.75rem/1 var(--nb-font-text);         /* 28/28 */
 
   /* Size-only steps of the same scale, for when a rule sets weight or family separately. */
+  --nb-size-label: 0.6875rem;
   --nb-size-caption: 0.75rem;
-  --nb-size-small: 0.875rem;
-  --nb-size-ui: 0.9375rem;
-  --nb-size-body: 1rem;
-  --nb-size-h3: 1.0625rem;
-  --nb-size-h2: 1.375rem;
-  --nb-size-title: 1.875rem;
-  --nb-size-display: 2.5rem;
-  --nb-size-amount: 2.75rem;
+  --nb-size-small: 0.8125rem;
+  --nb-size-ui: 0.8125rem;
+  --nb-size-body: 0.875rem;
+  --nb-size-h3: 0.875rem;
+  --nb-size-h2: 1.0625rem;
+  --nb-size-title: 1.375rem;
+  --nb-size-display: 1.75rem;
+  --nb-size-amount: 1.75rem;
+
+  /* Shape: one 8px radius for surfaces, smaller for controls inside them. */
+  --nb-radius-xs: 4px;
+  --nb-radius-sm: 6px;
+  --nb-radius-md: 8px;
+  --nb-radius-lg: 8px;
+  --nb-radius-xl: 12px;
+
+  /* Controls: 32px on a mouse, 44px under a finger (see the pointer query below). */
+  --nb-control: 32px;
+  --nb-control-sm: 28px;
+  --nb-row: 40px;
+
+  /* Motion: fades and short slides, never longer than 150 ms. */
+  --nb-dur-fast: 100ms;
+  --nb-dur-base: 140ms;
+  --nb-dur-slow: 150ms;
 
   /* Layout */
-  --nb-sidebar: 248px;
-  --nb-content: 1160px;
-  --nb-topbar: 56px;
-  --nb-tabbar: 64px;
+  --nb-sidebar: 224px;
+  --nb-rail: 60px;
+  --nb-content: 1240px;
+  --nb-topbar: 52px;
+  --nb-tabbar: 60px;
+  --nb-gap: 16px;
 }
 
+/* Flat surfaces: no inset glow on cards; only floating layers (menus, dialogs, toasts) keep a shadow. */
+:root,
+[data-theme='dark'] {
+  --nb-shadow-1: none;
+  --nb-shadow-2: 0 4px 12px rgba(0, 0, 0, 0.32);
+  --nb-shadow-3: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
 [data-theme='light'] {
   /* In light, Flare on white is only 3.1:1, which is fine for bars and rings but never for text. */
   --nb-data-4: var(--nb-line-strong);
+  --nb-shadow-1: none;
+  --nb-shadow-2: 0 4px 12px rgba(30, 26, 24, 0.08);
+  --nb-shadow-3: 0 12px 32px rgba(30, 26, 24, 0.14);
+}
+
+@media (pointer: coarse) {
+  :root {
+    --nb-control: 44px;
+    --nb-control-sm: 36px;
+    --nb-row: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --nb-dur-fast: 0ms;
+    --nb-dur-base: 0ms;
+    --nb-dur-slow: 0ms;
+  }
 }

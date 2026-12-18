@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { frame, signIn, trackErrors } from './helpers';
+import { frame, shellAction, signIn, trackErrors } from './helpers';
 
 // The shell checks <api>/health once at startup: live API when it answers, the in-browser mock otherwise.
 // These tests stub /api/health so they never depend on (or write to) the live API.
@@ -45,7 +45,7 @@ test('a healthy API puts the tab on live data', async ({ page }) => {
 test('an ended demo session sends you back to sign in with an explanation', async ({ page }) => {
   await signIn(page, '/account');
   await expect(page.getByRole('heading', { level: 1, name: 'Account' })).toBeVisible();
-  await page.getByRole('button', { name: 'Demo controls' }).click();
+  await shellAction(page, 'Demo controls');
   await page.getByRole('button', { name: 'End my demo session' }).click();
   await expect(page).toHaveURL(/\/signin/);
   await expect(page.getByText('Your demo session ended')).toBeVisible();

@@ -111,11 +111,11 @@ async function submit() {
       </div>
       <footer class="nui-dialog__foot">
         <template v-if="confirmation">
-          <button type="button" class="nui-btn nui-btn--secondary nui-btn--md" @click="emit('close')">Done</button>
+          <button type="button" class="nui-btn nui-btn--secondary" @click="emit('close')">Done</button>
         </template>
         <template v-else>
-          <button type="button" class="nui-btn nui-btn--secondary nui-btn--md" @click="emit('close')">Cancel</button>
-          <button type="submit" form="sup-callback" class="nui-btn nui-btn--primary nui-btn--md" :disabled="sending" :aria-busy="sending || undefined">
+          <button type="button" class="nui-btn nui-btn--secondary" @click="emit('close')">Cancel</button>
+          <button type="submit" form="sup-callback" class="nui-btn nui-btn--primary" :disabled="sending" :aria-busy="sending || undefined">
             {{ sending ? 'Booking…' : 'Book callback' }}
           </button>
         </template>
@@ -125,17 +125,17 @@ async function submit() {
 </template>
 
 <style scoped>
-.sup-tile { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--nb-radius-sm); background: var(--nb-raised); color: var(--nb-muted); }
+.sup-tile { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--nb-radius-sm); border: 1px solid var(--nb-line); background: var(--nb-raised); color: var(--nb-muted); }
 .sup-ways { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--nb-space-3); }
-.sup-ways li { display: flex; gap: 12px; align-items: center; }
+.sup-ways li { display: flex; gap: 10px; align-items: center; }
 .sup-ways li > span:last-child { display: grid; gap: 1px; }
 .sup-ways strong { font: var(--nb-text-ui); font-weight: 600; }
-.sup-ways li > span:last-child > span { font: var(--nb-text-small); color: var(--nb-muted); }
-.sup-form { display: grid; gap: var(--nb-space-4); padding-top: var(--nb-space-5); border-top: 1px solid var(--nb-line); }
+.sup-ways li > span:last-child > span { font: var(--nb-text-caption); font-weight: 400; color: var(--nb-muted); }
+.sup-form { display: grid; gap: var(--nb-space-3); padding-top: var(--nb-space-4); border-top: 1px solid var(--nb-line); }
 .sup-form h3 { margin: 0; font: var(--nb-text-h3); }
 .sup-windows { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.sup-windows legend { font: var(--nb-text-small); font-weight: 600; margin-bottom: 8px; padding: 0; }
-.sup-window { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: var(--nb-radius-pill); border: 1px solid var(--nb-line-strong); cursor: pointer; font: var(--nb-text-small); transition: border-color var(--nb-dur-fast) var(--nb-ease-out); }
+.sup-windows legend { font: var(--nb-text-caption); color: var(--nb-muted); margin-bottom: 6px; padding: 0; }
+.sup-window { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: var(--nb-radius-sm); border: 1px solid var(--nb-line-strong); cursor: pointer; font: var(--nb-text-small); }
 .sup-window:hover { border-color: var(--nb-muted); }
 .sup-window:has(input:checked) { border-color: var(--nb-ink); box-shadow: inset 0 0 0 1px var(--nb-ink); }
 .sup-window:has(input:focus-visible) { box-shadow: var(--nb-focus-ring); }

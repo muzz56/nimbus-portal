@@ -150,7 +150,7 @@ export function AddOns({ addOns, line, creditCents, cart, props }: { addOns: Add
               ) : (
                 <p className="shop-muted shop-small">Charged to your default card.</p>
               )}
-              <Button block size="lg" loading={busy} onClick={checkout}>
+              <Button block loading={busy} onClick={checkout}>
                 Check out · {formatMoney(total)}
               </Button>
             </>

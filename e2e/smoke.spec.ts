@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { frame, signIn, trackErrors } from './helpers';
+import { frame, shellAction, signIn, trackErrors } from './helpers';
 
 const REMOTES = ['account', 'payments', 'shop', 'support'] as const;
 
@@ -63,7 +63,7 @@ test('a remote outage shows the fallback and the rest of the page keeps working'
 test('the outage toggle in Demo controls blocks one remote', async ({ page }) => {
   await signIn(page, '/payments');
   await expect(page.getByRole('heading', { level: 1, name: 'Payments' })).toBeVisible();
-  await page.getByRole('button', { name: 'Demo controls' }).click();
+  await shellAction(page, 'Demo controls');
   await page.getByRole('switch', { name: 'Block Payments' }).click();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('heading', { name: 'Payments is temporarily unavailable' })).toBeVisible();
@@ -148,4 +148,18 @@ test('the inspector outlines each remote', async ({ page }) => {
   await expect(frame(page, 'support').locator('.mfe-label')).toContainText('Vue 3');
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
+});
+
+test('the command palette jumps between sections from the keyboard', async ({ page }) => {
+  await signIn(page);
+  await expect(page.getByRole('heading', { level: 1, name: /, Alex$/ })).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+KeyK');
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  await expect(palette).toBeVisible();
+  await palette.getByRole('combobox').fill('bill');
+  await expect(palette.getByRole('option', { name: /Payments/ })).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Enter');
+  await expect(palette).toBeHidden();
+  await expect(page).toHaveURL(/\/payments$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Payments' })).toBeVisible();
 });

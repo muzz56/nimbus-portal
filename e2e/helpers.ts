@@ -26,3 +26,14 @@ export function trackErrors(page: Page) {
 }
 
 export const frame = (page: Page, name: string) => page.locator(`.mfe-frame[data-remote="${name}"]`);
+
+/**
+ * Clicks a shell-level action (theme, Demo controls, sign out). On desktop they sit in the sidebar;
+ * on phones they live in the Menu drawer, so open it first when the button isn't on screen.
+ */
+export async function shellAction(page: Page, name: string) {
+  const direct = page.locator('.sidebar, .topbar').getByRole('button', { name, exact: true });
+  if (await direct.first().isVisible()) return direct.first().click();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name, exact: true }).click();
+}

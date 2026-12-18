@@ -64,7 +64,7 @@ async function submit() {
 .sup-survey { display: grid; gap: var(--nb-space-4); }
 .sup-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .sup-scale { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.sup-rate { position: relative; display: grid; place-items: center; min-height: 48px; border-radius: var(--nb-radius-sm); border: 1px solid var(--nb-line-strong); cursor: pointer; transition: border-color var(--nb-dur-fast) var(--nb-ease-out), background-color var(--nb-dur-fast) var(--nb-ease-out); }
+.sup-rate { position: relative; display: grid; place-items: center; min-height: 44px; border-radius: var(--nb-radius-sm); border: 1px solid var(--nb-line-strong); cursor: pointer; }
 .sup-rate:hover { border-color: var(--nb-muted); }
 .sup-rate input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .sup-rate:has(input:focus-visible) { box-shadow: var(--nb-focus-ring); }
