@@ -32,8 +32,11 @@ export const frame = (page: Page, name: string) => page.locator(`.mfe-frame[data
  * on phones they live in the Menu drawer, so open it first when the button isn't on screen.
  */
 export async function shellAction(page: Page, name: string) {
-  const direct = page.locator('.sidebar, .topbar').getByRole('button', { name, exact: true });
-  if (await direct.first().isVisible()) return direct.first().click();
-  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  const direct = page.locator('.sidebar').getByRole('button', { name, exact: true });
+  const menu = page.locator('.topbar').getByRole('button', { name: 'Menu', exact: true });
+  // Wait for the layout to render, then take whichever one this viewport shows.
+  await expect(direct.or(menu).first()).toBeVisible();
+  if (await direct.isVisible()) return direct.click();
+  await menu.click();
   await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name, exact: true }).click();
 }

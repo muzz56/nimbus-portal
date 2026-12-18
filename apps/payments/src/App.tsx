@@ -68,6 +68,9 @@ const PAYMENTS_QUERY = gql`
           edges {
             node {
               id
+              kind
+              description
+              method
               createdAt
               amount {
                 cents
@@ -223,7 +226,7 @@ interface Overview {
       autopay: boolean;
       balance: { cents: number };
       appliedPromos: AppliedPromo[];
-      recent?: { edges: { node: { id: string; createdAt: string; amount: { cents: number } } }[] } | null;
+      recent?: { edges: { node: { id: string; kind: string; description: string; method: string; createdAt: string; amount: { cents: number } } }[] } | null;
       subscriptions: { id: string; status: string; cycleEnd: string; plan: PlanRef; pendingPlan: PlanRef | null }[];
     } | null;
   } | null;
@@ -547,12 +550,18 @@ function PromoCard({ promos, props }: { promos: AppliedPromo[]; props: ReactRemo
 
 type SortKey = 'date' | 'amount';
 
-function History() {
+type HistoryConn = NonNullable<NonNullable<HistoryData['me']>['account']>['transactions'];
+
+function History({ seed }: { seed?: Account['recent'] }) {
   // Cursor pagination: remember the `after` cursor that opened each page so Previous works without offsets.
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const page = cursors.length;
   const { data, loading, error, previousData } = useQuery<HistoryData>(HISTORY_QUERY, { variables: { first: PAGE_SIZE, after: cursors[page - 1] } });
-  const conn = (data ?? previousData)?.me?.account?.transactions;
+  // Until page 1 arrives, show the newest rows the summary query already fetched (same order), so the table opens at
+  // its real height instead of a guessed skeleton. Paging waits for the real cursors.
+  const seeded: HistoryConn | undefined =
+    page === 1 && seed ? { edges: seed.edges.slice(0, PAGE_SIZE).map(({ node }) => ({ cursor: '', node })), pageInfo: { endCursor: null, hasNextPage: false } } : undefined;
+  const conn = (data ?? previousData)?.me?.account?.transactions ?? seeded;
   const { sort, toggle } = useSort<SortKey>({ key: 'date', dir: 'descending' });
   const rows = [...(conn?.edges ?? [])].sort((a, b) => {
     const d = sort.key === 'date' ? a.node.createdAt.localeCompare(b.node.createdAt) : a.node.amount.cents - b.node.amount.cents;
@@ -812,7 +821,7 @@ function PaymentsView(props: ReactRemoteProps) {
       </Kpis>
 
       <div className="pay-bottom">
-        <History />
+        <History seed={account.recent} />
 
         <div className="pay-side">
           {bill && (
