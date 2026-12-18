@@ -51,3 +51,14 @@ export function sharedFor(appDir, framework = 'react') {
     '@nimbus/ui': strict('@nimbus/ui'),
   };
 }
+
+/**
+ * Runs in <head> before any CSS or app code, so the first paint already has the right theme:
+ * the visitor's saved choice (the shell's toggle writes `nimbus.theme`), otherwise dark.
+ * The OS light/dark preference is deliberately not used.
+ */
+export const THEME_BOOT_SCRIPT =
+  "(function(){var t='dark';try{var s=localStorage.getItem('nimbus.theme');if(s==='light'||s==='dark')t=s}catch(e){}document.documentElement.dataset.theme=t})()";
+
+/** Rsbuild `html.tags` entry that inlines THEME_BOOT_SCRIPT at the top of <head>. */
+export const themeBootTags = [{ tag: 'script', children: THEME_BOOT_SCRIPT, head: true, append: false }];

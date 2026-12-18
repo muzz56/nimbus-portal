@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { pluginModuleFederation } from '@module-federation/rsbuild-plugin';
-import { PORTS, sharedFor } from '@nimbus/mf-config';
+import { PORTS, sharedFor, themeBootTags } from '@nimbus/mf-config';
 import { defineConfig } from '@rsbuild/core';
 import { pluginReact } from '@rsbuild/plugin-react';
 
@@ -20,6 +20,6 @@ export default defineConfig({
   ],
   source: { define: { __SHELL_VERSION__: JSON.stringify(pkg.version) } },
   server: { port: PORTS.shell, historyApiFallback: true },
-  html: { template: './index.html', favicon: './public/favicon.svg' },
+  html: { template: './index.html', favicon: './public/favicon.svg', tags: themeBootTags },
   performance: { chunkSplit: { strategy: 'split-by-experience' } },
 });

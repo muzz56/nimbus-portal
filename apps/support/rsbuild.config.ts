@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { pluginModuleFederation } from '@module-federation/rsbuild-plugin';
-import { PORTS, sharedFor } from '@nimbus/mf-config';
+import { PORTS, sharedFor, themeBootTags } from '@nimbus/mf-config';
 import { defineConfig } from '@rsbuild/core';
 import { pluginVue } from '@rsbuild/plugin-vue';
 
@@ -28,5 +28,5 @@ export default defineConfig({
   server: { port: PORTS.support, cors: true },
   output: { assetPrefix: 'auto' },
   dev: { assetPrefix: 'auto' },
-  html: { title: 'Support remote (Vue) · Nimbus My Account', favicon: './public/favicon.svg' },
+  html: { title: 'Support remote (Vue) · Nimbus My Account', favicon: './public/favicon.svg', tags: themeBootTags },
 });

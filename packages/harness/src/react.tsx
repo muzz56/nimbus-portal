@@ -2,16 +2,22 @@ import type { ComponentType } from 'react';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { ReactRemoteProps, RemoteContext, RemoteName, Theme } from '@nimbus/contracts';
-import { createStandaloneContext } from './index';
+import { createStandaloneContext, pageTheme } from './index';
 
 function Frame({ name, App, version }: { name: RemoteName; App: ComponentType<ReactRemoteProps>; version: string }) {
   const [ctx, setCtx] = useState<RemoteContext | null>(null);
-  const [theme, setTheme] = useState<Theme>('dark');
+  // The inline boot script already set data-theme (saved choice, else dark); start from it.
+  const [theme, setTheme] = useState<Theme>(pageTheme);
   useEffect(() => {
     void createStandaloneContext(name).then(setCtx);
   }, [name]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('nimbus.theme', theme);
+    } catch {
+      /* private mode */
+    }
     ctx?.bus.emit('theme:changed', { theme });
   }, [theme, ctx]);
   return (

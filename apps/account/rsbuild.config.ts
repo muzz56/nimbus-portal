@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { pluginModuleFederation } from '@module-federation/rsbuild-plugin';
-import { PORTS, sharedFor } from '@nimbus/mf-config';
+import { PORTS, sharedFor, themeBootTags } from '@nimbus/mf-config';
 import { defineConfig } from '@rsbuild/core';
 import { pluginReact } from '@rsbuild/plugin-react';
 
@@ -22,5 +22,5 @@ export default defineConfig({
   // 'auto' resolves chunk URLs from wherever remoteEntry.js was loaded, so the same build works on any domain.
   output: { assetPrefix: 'auto' },
   dev: { assetPrefix: 'auto' },
-  html: { title: 'Account remote · Nimbus My Account', favicon: './public/favicon.svg' },
+  html: { title: 'Account remote · Nimbus My Account', favicon: './public/favicon.svg', tags: themeBootTags },
 });

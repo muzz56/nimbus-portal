@@ -9,3 +9,5 @@ export declare function sharedFor(
   appDir: string,
   framework?: RemoteFramework,
 ): Record<string, { singleton: boolean; strictVersion?: boolean; requiredVersion: string }>;
+export declare const THEME_BOOT_SCRIPT: string;
+export declare const themeBootTags: { tag: 'script'; children: string; head: true; append: false }[];
