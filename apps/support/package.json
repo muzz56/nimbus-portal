@@ -1,6 +1,6 @@
 {
   "name": "@nimbus/support",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "Support remote for Nimbus My Account (Vue 3), mounted through the framework-agnostic mount contract",

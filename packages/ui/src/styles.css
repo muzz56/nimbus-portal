@@ -610,7 +610,9 @@
 /* -------------------------------------------------------------- Page header */
 
 .nui-page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--nb-space-3) var(--nb-space-6); margin-bottom: var(--nb-space-4); }
-.nui-page-head__text { min-width: 0; }
+/* The text claims 20rem before the actions, so whether the actions wrap depends on the width alone, not on text that
+   arrives later (a greeting), and nothing jumps. */
+.nui-page-head__text { flex: 1 1 20rem; min-width: 0; }
 .nui-page-head h1 { margin: 0; font: var(--nb-text-title); letter-spacing: -0.015em; color: var(--nb-ink); text-wrap: balance; }
 .nui-page-head p { margin: 2px 0 0; font: var(--nb-text-small); color: var(--nb-muted); }
 .nui-page-head__side { display: flex; align-items: center; gap: var(--nb-space-2); }
