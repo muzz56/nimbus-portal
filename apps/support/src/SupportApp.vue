@@ -237,6 +237,10 @@ const ICON = { size: 18, 'stroke-width': 1.75, 'aria-hidden': 'true' } as const;
   .sup-topic__body { padding: 0 var(--nb-space-4) var(--nb-space-4); }
   .sup-summary__foot { padding-inline: var(--nb-space-4); }
 }
+/* On phones the greeting ("Hi Alex. ") wraps the subtitle to a second line when the profile arrives: reserve it up front. */
+@media (max-width: 480px) {
+  .sup .nui-page-head p { min-height: 2lh; }
+}
 @media (prefers-reduced-motion: reduce) {
   .sup-chip, .sup-topics summary, .sup-topic__chev, .sup-link, .sup-link__chev { transition: none; }
 }
